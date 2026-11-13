@@ -2,7 +2,6 @@
   <button type="button" class="primary" (click)="newExpense()">Nuevo gasto</button>
 </app-page-header>
 
-@if (editingId() !== null) {
   <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
     <h2>{{ editingId() ? 'Editar gasto' : 'Nuevo gasto' }}</h2>
     <div class="grid">
@@ -14,13 +13,13 @@
         </select>
       </label>
       <label>Categoría *
-        <input type="text" formControlName="category" list="categories" autocomplete="off" />
+        <input type="text" formControlName="category" maxlength="100" placeholder="Combustible" list="categories" autocomplete="off" />
         <datalist id="categories">
           @for (category of categories; track category) { <option [value]="category"></option> }
         </datalist>
       </label>
       <label>Valor * <input type="number" step="any" formControlName="amount" /></label>
-      <label>Proveedor <input type="text" formControlName="supplier" /></label>
+      <label>Proveedor <input type="text" formControlName="supplier" maxlength="150" placeholder="Estación de servicio El Cruce" /></label>
       <label>Obra
         <select formControlName="worksiteId">
           <option [ngValue]="0">Sin obra</option>
@@ -28,13 +27,12 @@
         </select>
       </label>
     </div>
-    <label class="wide">Descripción <input type="text" formControlName="description" /></label>
+    <label class="wide">Descripción <input type="text" formControlName="description" maxlength="500" placeholder="Tanqueo de 40 galones" /></label>
     <div class="row">
       <button type="submit" class="primary">Guardar</button>
       <button type="button" (click)="cancel()">Cancelar</button>
     </div>
   </form>
-}
 
 <section class="card">
   <div class="listhead">

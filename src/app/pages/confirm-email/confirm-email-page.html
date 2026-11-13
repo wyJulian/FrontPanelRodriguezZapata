@@ -1,0 +1,32 @@
+<main class="wrap">
+  <section class="card" aria-labelledby="confirm-title">
+    <div class="head">
+      <img class="logo" src="images/logo-ico.jpg" alt="" width="64" height="64" />
+      <h1 id="confirm-title">Confirma tu correo</h1>
+    </div>
+
+    @if (done()) {
+      <p class="notice" role="status">Listo: tu correo quedó confirmado.</p>
+      <a class="primary button" routerLink="/">Ir al panel</a>
+    } @else if (alreadyConfirmed() && !hasToken()) {
+      <p class="notice" role="status">Tu correo ya está confirmado.</p>
+      <a class="primary button" routerLink="/">Ir al panel</a>
+    } @else if (failed() || !hasToken()) {
+      <p class="error" role="alert">{{ message() || 'El enlace no es válido o ya venció.' }}</p>
+      <p class="intro">Puedes pedir otro correo de confirmación. El enlace nuevo sirve por 24 horas.</p>
+      <button type="button" class="primary" [disabled]="loading()" (click)="resend()">
+        {{ loading() ? 'Enviando…' : 'Enviar otro correo' }}
+      </button>
+      <a class="alt" routerLink="/">Ir al panel</a>
+    } @else {
+      <p class="intro">Confirma que <strong>{{ auth.user()?.email }}</strong> es tu correo.</p>
+      @if (message()) {
+        <p class="error" role="alert">{{ message() }}</p>
+      }
+      <button type="button" class="primary" [disabled]="loading()" (click)="confirm()">
+        {{ loading() ? 'Confirmando…' : 'Confirmar mi correo' }}
+      </button>
+      <a class="alt" routerLink="/">Ahora no</a>
+    }
+  </section>
+</main>

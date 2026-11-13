@@ -26,12 +26,12 @@
     <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
       <h2>{{ company() ? 'Datos de la empresa' : 'Registrar la empresa' }}</h2>
       <div class="grid">
-        <label class="wide">Nombre * <input type="text" formControlName="name" autocomplete="organization" /></label>
-        <label>NIT <input type="text" formControlName="taxId" /></label>
-        <label>Ciudad <input type="text" formControlName="city" /></label>
-        <label class="wide">Dirección <input type="text" formControlName="address" autocomplete="street-address" /></label>
-        <label>Teléfonos <input type="text" formControlName="phones" autocomplete="tel" /></label>
-        <label>Correo <input type="email" formControlName="email" autocomplete="email" /></label>
+        <label class="wide">Nombre * <input type="text" formControlName="name" maxlength="200" placeholder="Servicios y Transportes Ejemplo S.A.S." autocomplete="organization" /></label>
+        <label>NIT <input type="text" inputmode="numeric" formControlName="taxId" maxlength="30" placeholder="901234567-8" /></label>
+        <label>Ciudad <input type="text" formControlName="city" maxlength="100" placeholder="Girardota" /></label>
+        <label class="wide">Dirección <input type="text" formControlName="address" maxlength="200" placeholder="Calle 7 # 13-57" autocomplete="street-address" /></label>
+        <label>Teléfonos <input type="text" formControlName="phones" maxlength="100" placeholder="3101234567 - 3207654321" autocomplete="tel" /></label>
+        <label>Correo <input type="email" formControlName="email" maxlength="150" placeholder="empresa@correo.com" autocomplete="email" /></label>
       </div>
       <div class="row">
         <button type="submit" class="primary" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar' }}</button>

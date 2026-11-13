@@ -18,6 +18,7 @@ export interface AccountPayable {
   supplier: string;
   supplierInvoice: string | null;
   amount: number;
+  paidAmount: number;
   termDays: number | null;
   status: PayableStatus;
   paidDate: string | null;

@@ -19,6 +19,9 @@ interface Field {
   label: string;
   type?: 'text' | 'number' | 'date' | 'tel' | 'select';
   step?: string;
+  mode?: 'numeric';
+  hint?: string;
+  max?: number;
   options?: string[];
 }
 
@@ -31,49 +34,49 @@ const SECTIONS: Section[] = [
   {
     title: 'Datos básicos',
     fields: [
-      { key: 'licensePlate', label: 'Placa *' },
-      { key: 'bedCapacityM3', label: 'Cubo (m³) *', type: 'number', step: '0.01' },
-      { key: 'currentKm', label: 'Kilometraje actual', type: 'number' },
+      { key: 'licensePlate', label: 'Placa *', hint: 'ABC123', max: 10 },
+      { key: 'bedCapacityM3', label: 'Cubo (m³) *', type: 'number', step: '0.01', hint: '10' },
+      { key: 'currentKm', label: 'Kilometraje actual', type: 'number', hint: '150000' },
       { key: 'tiresCheckedDate', label: 'Llantas revisadas el', type: 'date' },
     ],
   },
   {
     title: 'Vehículo',
     fields: [
-      { key: 'brand', label: 'Marca' },
-      { key: 'line', label: 'Línea' },
-      { key: 'model', label: 'Modelo' },
-      { key: 'color', label: 'Color' },
-      { key: 'serviceType', label: 'Servicio' },
-      { key: 'fuelType', label: 'Combustible' },
+      { key: 'brand', label: 'Marca', hint: 'Kenworth', max: 50 },
+      { key: 'line', label: 'Línea', hint: 'T800', max: 50 },
+      { key: 'model', label: 'Modelo', hint: '2015', max: 50 },
+      { key: 'color', label: 'Color', hint: 'Blanco', max: 50 },
+      { key: 'serviceType', label: 'Servicio', hint: 'Público', max: 50 },
+      { key: 'fuelType', label: 'Combustible', hint: 'Diésel', max: 30 },
       { key: 'axles', label: 'Ejes', type: 'select', options: ['4x2', '6x4'] },
-      { key: 'payloadTons', label: 'Capacidad (toneladas)', type: 'number', step: '0.01' },
-      { key: 'engine', label: 'Motor' },
-      { key: 'chassis', label: 'Chasis' },
-      { key: 'serialNumber', label: 'Serie' },
-      { key: 'engineDisplacement', label: 'Cilindraje' },
-      { key: 'transitLicense', label: 'Licencia de tránsito' },
-      { key: 'gps', label: 'GPS (proveedor / N.º)' },
+      { key: 'payloadTons', label: 'Capacidad (toneladas)', type: 'number', step: '0.01', hint: '14' },
+      { key: 'engine', label: 'Motor', hint: 'Cummins ISX', max: 50 },
+      { key: 'chassis', label: 'Chasis', hint: '3AKJHHDR1FSGX2345', max: 50 },
+      { key: 'serialNumber', label: 'Serie', hint: '12345678', max: 50 },
+      { key: 'engineDisplacement', label: 'Cilindraje', hint: '14000', max: 30 },
+      { key: 'transitLicense', label: 'Licencia de tránsito', hint: '10012345678', max: 50 },
+      { key: 'gps', label: 'GPS (proveedor / N.º)', hint: 'Satrack 123456', max: 50 },
     ],
   },
   {
     title: 'Propietario',
     fields: [
-      { key: 'owner', label: 'Propietario' },
-      { key: 'ownerIdNumber', label: 'CC / NIT' },
-      { key: 'affiliatedCompany', label: 'Empresa afiliada' },
-      { key: 'ownerPhone', label: 'Teléfono', type: 'tel' },
+      { key: 'owner', label: 'Propietario', hint: 'Juan Pérez', max: 150 },
+      { key: 'ownerIdNumber', label: 'CC / NIT', mode: 'numeric', hint: '1020304050', max: 30 },
+      { key: 'affiliatedCompany', label: 'Empresa afiliada', hint: 'Transportes Ejemplo S.A.S.', max: 150 },
+      { key: 'ownerPhone', label: 'Teléfono', type: 'tel', hint: '3101234567', max: 30 },
     ],
   },
   {
     title: 'Conductor',
     fields: [
-      { key: 'driverName', label: 'Nombre' },
-      { key: 'driverIdNumber', label: 'Cédula' },
-      { key: 'driverLicense', label: 'Licencia de conducción' },
-      { key: 'driverLicenseCategory', label: 'Categoría' },
-      { key: 'driverPhone', label: 'Teléfono', type: 'tel' },
-      { key: 'driverEmergencyContact', label: 'Contacto de emergencia' },
+      { key: 'driverName', label: 'Nombre', hint: 'Carlos Ramírez', max: 150 },
+      { key: 'driverIdNumber', label: 'Cédula', mode: 'numeric', hint: '1020304050', max: 30 },
+      { key: 'driverLicense', label: 'Licencia de conducción', hint: '1020304050', max: 30 },
+      { key: 'driverLicenseCategory', label: 'Categoría', hint: 'C2', max: 10 },
+      { key: 'driverPhone', label: 'Teléfono', type: 'tel', hint: '3101234567', max: 30 },
+      { key: 'driverEmergencyContact', label: 'Contacto de emergencia', hint: 'María Ramírez - 3207654321', max: 30 },
     ],
   },
 ];
@@ -100,7 +103,12 @@ export class TrucksPage implements OnInit {
   protected readonly editingId = signal<number | null>(null);
 
   protected readonly active = new FormControl(true, { nonNullable: true });
-  protected readonly form = this.fb.nonNullable.group(Object.fromEntries(KEYS.map((k) => [k, ['']])) as unknown as Record<TextKey, FormControl<string>>);
+  protected readonly form = this.fb.nonNullable.group(
+    Object.fromEntries(KEYS.map((k) => [k, ['']])) as unknown as Record<
+      TextKey,
+      FormControl<string>
+    >,
+  );
 
   ngOnInit(): void {
     void this.load();
@@ -162,9 +170,12 @@ export class TrucksPage implements OnInit {
     const number = (key: TextKey): number | null => (value(key) === '' ? null : Number(value(key)));
 
     if (value('licensePlate') === '') return this.toast.error('Escribe la placa.');
-    if (!(Number(value('bedCapacityM3')) > 0)) return this.toast.error('El cubo de la volqueta debe ser mayor que cero.');
+    if (!(Number(value('bedCapacityM3')) > 0))
+      return this.toast.error('El cubo de la volqueta debe ser mayor que cero.');
 
-    const input = Object.fromEntries(KEYS.map((k) => [k, NUMERIC.includes(k) ? number(k) : value(k) || null])) as unknown as TruckInput;
+    const input = Object.fromEntries(
+      KEYS.map((k) => [k, NUMERIC.includes(k) ? number(k) : value(k) || null]),
+    ) as unknown as TruckInput;
     input.licensePlate = value('licensePlate').toUpperCase();
     input.bedCapacityM3 = Number(value('bedCapacityM3'));
     input.isActive = this.active.value;
@@ -186,7 +197,9 @@ export class TrucksPage implements OnInit {
       this.toast.success('Volqueta eliminada.');
       await this.load();
     } catch (err) {
-      this.toast.error(errorMessage(err) + ' Si tiene movimientos, márcala como inactiva en lugar de eliminarla.');
+      this.toast.error(
+        errorMessage(err) + ' Si tiene movimientos, márcala como inactiva en lugar de eliminarla.',
+      );
     }
   }
 }

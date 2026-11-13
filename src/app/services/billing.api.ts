@@ -29,6 +29,10 @@ export class BillingStatementApi extends CrudApi<BillingStatement, unknown> {
     });
   }
 
+  merge(targetId: number, sourceIds: number[]): Observable<BillingStatement> {
+    return this.http.post<BillingStatement>(this.url + '/merge', { targetId, sourceIds });
+  }
+
   recompose(id: number, input: RecomposeInput): Observable<BillingStatement> {
     return this.http.put<BillingStatement>(this.url + '/' + id + '/compose', input);
   }

@@ -11,6 +11,7 @@ import {
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { todayIso } from '../../core/date';
+import { DialogService } from '../../core/dialog/dialog.service';
 import { errorMessage } from '../../core/http/error-message';
 import { fileNameFrom, saveBlob, showInNewTab } from '../../core/http/file';
 import {
@@ -20,7 +21,7 @@ import {
   RecomposeInput,
 } from '../../entities/billing/billing';
 import { Client } from '../../entities/client/client';
-import { MATERIALS, TRIP_TYPE_LABELS, Trip, TripType } from '../../entities/trip/trip';
+import { TRIP_TYPE_LABELS, Trip, TripType } from '../../entities/trip/trip';
 import { Truck } from '../../entities/truck/truck';
 import { Worksite, WorksitePrice } from '../../entities/worksite/worksite';
 import { BillingStatementApi, PortfolioApi } from '../../services/billing.api';
@@ -58,6 +59,7 @@ const cents = (volume: number, price: number): number =>
 })
 export class BillingStatementsPage implements OnInit {
   private readonly toast = inject(ToastService);
+  private readonly dialogs = inject(DialogService);
   private readonly injector = inject(Injector);
   private readonly fb = inject(FormBuilder);
   private readonly statementApi = inject(BillingStatementApi);
@@ -71,7 +73,6 @@ export class BillingStatementsPage implements OnInit {
 
   protected readonly typeLabels = TRIP_TYPE_LABELS;
   protected readonly types = Object.keys(TRIP_TYPE_LABELS) as TripType[];
-  protected readonly materials = MATERIALS;
 
   protected readonly statements = signal<BillingStatement[]>([]);
   protected readonly trips = signal<Trip[]>([]);
@@ -87,12 +88,11 @@ export class BillingStatementsPage implements OnInit {
   protected readonly editing = signal<BillingStatement | null>(null);
   protected readonly selectedClient = signal(0);
   protected readonly clientFilter = signal(0);
+  protected readonly selected = signal<number[]>([]);
 
   protected readonly form = this.fb.nonNullable.group({
     clientId: [0, Validators.min(1)],
     date: [todayIso(), Validators.required],
-    fromDate: [''],
-    toDate: [''],
     rows: this.fb.array([this.newRow()]),
   });
 
@@ -145,11 +145,11 @@ export class BillingStatementsPage implements OnInit {
   }
 
   private newRow(previous?: Record<string, unknown>) {
-    return this.fb.nonNullable.group({
+    const row = this.fb.nonNullable.group({
       id: [(previous?.['id'] as number) ?? 0],
       date: [(previous?.['date'] as string) ?? todayIso(), Validators.required],
       truckId: [(previous?.['truckId'] as number) ?? 0, Validators.min(1)],
-      worksiteId: [(previous?.['worksiteId'] as number) ?? 0],
+      worksiteId: [(previous?.['worksiteId'] as number) ?? 0, Validators.min(1)],
       type: [(previous?.['type'] as TripType) ?? ('material' as TripType)],
       material: [(previous?.['material'] as string) ?? '', Validators.required],
       receiptNumber: [(previous?.['receiptNumber'] as string | null) ?? ''],
@@ -157,6 +157,8 @@ export class BillingStatementsPage implements OnInit {
       volumeM3: [(previous?.['volumeM3'] as number) ?? 0, Validators.min(0.01)],
       pricePerM3: [(previous?.['pricePerM3'] as number) ?? 0, Validators.min(0.01)],
     });
+    if (!row.controls.worksiteId.value) row.controls.material.disable();
+    return row;
   }
 
   private async init(): Promise<void> {
@@ -199,7 +201,7 @@ export class BillingStatementsPage implements OnInit {
     this.editing.set(null);
     this.form.controls.clientId.enable();
     this.selectedClient.set(this.clientFilter());
-    this.form.reset({ clientId: this.clientFilter(), date: todayIso(), fromDate: '', toDate: '' });
+    this.form.reset({ clientId: this.clientFilter(), date: todayIso() });
     this.rows.clear();
     this.rows.push(this.newRow());
     this.composing.set(true);
@@ -213,8 +215,6 @@ export class BillingStatementsPage implements OnInit {
     this.form.reset({
       clientId: statement.clientId,
       date: statement.date,
-      fromDate: statement.fromDate ?? '',
-      toDate: statement.toDate ?? '',
     });
     this.form.controls.clientId.disable();
     this.rows.clear();
@@ -256,7 +256,31 @@ export class BillingStatementsPage implements OnInit {
 
   protected changeClient(): void {
     this.selectedClient.set(Number(this.form.getRawValue().clientId));
-    for (const row of this.rows.controls) row.patchValue({ worksiteId: 0 });
+    for (let i = 0; i < this.rows.length; i++) this.clearWorksite(i);
+  }
+
+  private clearWorksite(index: number): void {
+    const row = this.rows.at(index);
+    row.patchValue({ worksiteId: 0, material: '', pricePerM3: 0 });
+    row.get('material')?.disable();
+  }
+
+  protected changeWorksite(index: number): void {
+    const row = this.rows.at(index);
+    row.patchValue({ material: '', pricePerM3: 0 });
+    if (Number(row.getRawValue().worksiteId) > 0) row.get('material')?.enable();
+    else row.get('material')?.disable();
+  }
+
+  protected materialsFor(index: number): string[] {
+    const { worksiteId, material } = this.rows.at(index).getRawValue();
+    const names = new Set(
+      this.prices()
+        .filter((p) => p.worksiteId === Number(worksiteId))
+        .map((p) => p.material),
+    );
+    if (material) names.add(material);
+    return [...names].sort((a, b) => a.localeCompare(b));
   }
 
   protected changeTruck(index: number): void {
@@ -291,15 +315,13 @@ export class BillingStatementsPage implements OnInit {
       return this.toast.error('Elige el cliente y la fecha de la relación.');
     if (this.rows.length === 0) return this.toast.error('Agrega al menos un viaje.');
     if (this.rows.invalid)
-      return this.toast.error('Cada fila necesita fecha, volqueta, material, volumen y precio.');
+      return this.toast.error('Cada fila necesita fecha, volqueta, obra, material, volumen y precio.');
 
     const v = this.form.getRawValue();
     const editing = this.editing();
     const input: ComposeInput & RecomposeInput = {
       clientId: Number(v.clientId),
       date: v.date,
-      fromDate: orNull(v.fromDate),
-      toDate: orNull(v.toDate),
       trips: this.rows.controls.map((row, i) => {
         const r = row.getRawValue();
         const listPrice = this.listPrice(i);
@@ -334,6 +356,48 @@ export class BillingStatementsPage implements OnInit {
       this.toast.error(errorMessage(err));
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  protected readonly chosen = computed(() =>
+    this.statements()
+      .filter((s) => this.selected().includes(s.id))
+      .sort((a, b) => a.number - b.number),
+  );
+
+  protected readonly mergeIssue = computed(() =>
+    new Set(this.chosen().map((s) => s.clientId)).size > 1
+      ? 'Solo se pueden unir relaciones del mismo cliente.'
+      : null,
+  );
+
+  protected toggle(id: number): void {
+    this.selected.update((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  }
+
+  protected async merge(): Promise<void> {
+    const [target, ...others] = this.chosen();
+    if (!target || others.length === 0 || this.mergeIssue()) return;
+    const names = others.map((s) => `n.º ${s.number}`).join(', ');
+    const accepted = await this.dialogs.confirm(
+      `Los viajes de las relaciones ${names} pasarán a la n.º ${target.number} y esas relaciones se borrarán junto con su PDF. No se puede deshacer.`,
+      'Unir relaciones',
+      true,
+      `Unir en la relación n.º ${target.number}`,
+    );
+    if (!accepted) return;
+    try {
+      await firstValueFrom(
+        this.statementApi.merge(
+          target.id,
+          others.map((s) => s.id),
+        ),
+      );
+      this.selected.set([]);
+      this.toast.success(`Relaciones unidas en la n.º ${target.number}.`);
+      await this.load();
+    } catch (err) {
+      this.toast.error(errorMessage(err));
     }
   }
 

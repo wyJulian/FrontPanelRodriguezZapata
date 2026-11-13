@@ -7,7 +7,7 @@ import { CrudApi } from './crud.api';
 export class AccountPayableApi extends CrudApi<AccountPayable, AccountPayableInput> {
   protected readonly resource = 'AccountPayable';
 
-  pay(id: number, paidDate: string): Observable<AccountPayable> {
-    return this.http.post<AccountPayable>(this.url + '/' + id + '/pay', { paidDate });
+  pay(id: number, paidDate: string, amount: number | null = null): Observable<AccountPayable> {
+    return this.http.post<AccountPayable>(this.url + '/' + id + '/pay', { paidDate, amount });
   }
 }

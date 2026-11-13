@@ -6,7 +6,7 @@ import { currentMonthIso, todayIso } from '../../core/date';
 import { DialogService } from '../../core/dialog/dialog.service';
 import { errorMessage } from '../../core/http/error-message';
 import { Client } from '../../entities/client/client';
-import { MATERIALS, TRIP_TYPE_LABELS, Trip, TripType } from '../../entities/trip/trip';
+import { TRIP_TYPE_LABELS, Trip, TripType } from '../../entities/trip/trip';
 import { Truck } from '../../entities/truck/truck';
 import { Worksite, WorksitePrice } from '../../entities/worksite/worksite';
 import { ClientApi } from '../../services/client.api';
@@ -25,7 +25,15 @@ const orNull = (value: string): string | null => value.trim() || null;
 
 @Component({
   selector: 'app-trips-page',
-  imports: [ReactiveFormsModule, CurrencyPipe, DatePipe, DecimalPipe, PageHeader, ConfirmButton, RowSelect],
+  imports: [
+    ReactiveFormsModule,
+    CurrencyPipe,
+    DatePipe,
+    DecimalPipe,
+    PageHeader,
+    ConfirmButton,
+    RowSelect,
+  ],
   templateUrl: './trips-page.html',
   styleUrl: './trips-page.css',
 })
@@ -41,7 +49,6 @@ export class TripsPage implements OnInit {
 
   protected readonly typeLabels = TRIP_TYPE_LABELS;
   protected readonly types = Object.keys(TRIP_TYPE_LABELS) as TripType[];
-  protected readonly materials = MATERIALS;
 
   protected readonly trips = signal<Trip[]>([]);
   protected readonly trucks = signal<Truck[]>([]);
@@ -61,7 +68,7 @@ export class TripsPage implements OnInit {
     date: [todayIso(), Validators.required],
     truckId: [0, Validators.min(1)],
     clientId: [0, Validators.min(1)],
-    worksiteId: [0],
+    worksiteId: [0, Validators.min(1)],
     type: ['material' as TripType],
     material: ['', Validators.required],
     receiptNumber: [''],
@@ -70,21 +77,40 @@ export class TripsPage implements OnInit {
     pricePerM3: [0, Validators.min(0.01)],
   });
 
-  protected readonly plates = computed(() => new Map(this.trucks().map((t) => [t.id, t.licensePlate])));
-  protected readonly clientNames = computed(() => new Map(this.clients().map((c) => [c.id, c.name])));
-  protected readonly worksiteNames = computed(() => new Map(this.worksites().map((w) => [w.id, w.name])));
-  protected readonly clientWorksites = computed(() => this.worksites().filter((w) => w.clientId === this.selectedClient()));
-  protected readonly worksitePrices = computed(() => this.prices().filter((p) => p.worksiteId === this.selectedWorksite()));
+  protected readonly plates = computed(
+    () => new Map(this.trucks().map((t) => [t.id, t.licensePlate])),
+  );
+  protected readonly clientNames = computed(
+    () => new Map(this.clients().map((c) => [c.id, c.name])),
+  );
+  protected readonly worksiteNames = computed(
+    () => new Map(this.worksites().map((w) => [w.id, w.name])),
+  );
+  protected readonly clientWorksites = computed(() =>
+    this.worksites().filter((w) => w.clientId === this.selectedClient()),
+  );
+  protected readonly worksitePrices = computed(() =>
+    this.prices().filter((p) => p.worksiteId === this.selectedWorksite()),
+  );
 
   protected readonly filtered = computed(() =>
     this.trips()
-      .filter((t) => (!this.month() || t.date.startsWith(this.month())) && (!this.truckFilter() || t.truckId === this.truckFilter()) && (!this.clientFilter() || t.clientId === this.clientFilter()))
+      .filter(
+        (t) =>
+          (!this.month() || t.date.startsWith(this.month())) &&
+          (!this.truckFilter() || t.truckId === this.truckFilter()) &&
+          (!this.clientFilter() || t.clientId === this.clientFilter()),
+      )
       .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id),
   );
 
   protected readonly totals = computed(() => {
     const rows = this.filtered();
-    return { count: rows.length, volume: rows.reduce((sum, t) => sum + t.volumeM3, 0), total: rows.reduce((sum, t) => sum + t.total, 0) };
+    return {
+      count: rows.length,
+      volume: rows.reduce((sum, t) => sum + t.volumeM3, 0),
+      total: rows.reduce((sum, t) => sum + t.total, 0),
+    };
   });
 
   ngOnInit(): void {
@@ -120,10 +146,6 @@ export class TripsPage implements OnInit {
     }
   }
 
-  protected stateOf(trip: Trip): string {
-    return trip.invoiceId ? 'Facturado' : trip.billingStatementId ? 'En relación' : 'Pendiente';
-  }
-
   protected references(trip: Trip): string {
     return [trip.receiptNumber, trip.dispatchNote].filter((x) => x).join(' / ') || '—';
   }
@@ -139,11 +161,13 @@ export class TripsPage implements OnInit {
 
   protected total(): number {
     const { volumeM3, pricePerM3 } = this.form.getRawValue();
-    return Math.round((Math.round(Number(volumeM3) * 100) * Math.round(Number(pricePerM3) * 100)) / 10000);
+    return Math.round(
+      (Math.round(Number(volumeM3) * 100) * Math.round(Number(pricePerM3) * 100)) / 10000,
+    );
   }
 
   private async canLeave(): Promise<boolean> {
-    if (!this.editingId() || !(this.form.dirty)) return true;
+    if (!this.editingId() || !this.form.dirty) return true;
     return this.dialogs.discardChanges();
   }
 
@@ -165,7 +189,13 @@ export class TripsPage implements OnInit {
     this.editingId.set(0);
     this.selectedClient.set(this.clientFilter());
     this.selectedWorksite.set(0);
-    this.form.reset({ date: todayIso(), clientId: this.clientFilter(), truckId: this.truckFilter(), type: 'material' });
+    this.form.reset({
+      date: todayIso(),
+      clientId: this.clientFilter(),
+      truckId: this.truckFilter(),
+      type: 'material',
+    });
+    this.syncMaterial();
     this.applyTruck();
   }
 
@@ -185,6 +215,7 @@ export class TripsPage implements OnInit {
       volumeM3: trip.volumeM3,
       pricePerM3: trip.pricePerM3,
     });
+    this.syncMaterial();
   }
 
   protected applyTruck(): void {
@@ -194,13 +225,28 @@ export class TripsPage implements OnInit {
 
   protected changeClient(): void {
     this.selectedClient.set(Number(this.form.getRawValue().clientId));
-    this.form.patchValue({ worksiteId: 0 });
+    this.form.patchValue({ worksiteId: 0, material: '', pricePerM3: 0 });
     this.selectedWorksite.set(0);
+    this.syncMaterial();
   }
 
   protected changeWorksite(): void {
     this.selectedWorksite.set(Number(this.form.getRawValue().worksiteId));
-    this.applyListPrice();
+    this.form.patchValue({ material: '', pricePerM3: 0 });
+    this.syncMaterial();
+  }
+
+  private syncMaterial(): void {
+    const control = this.form.controls.material;
+    if (Number(this.form.getRawValue().worksiteId) > 0) control.enable();
+    else control.disable();
+  }
+
+  protected materialOptions(): string[] {
+    const names = new Set(this.worksitePrices().map((p) => p.material));
+    const current = this.form.getRawValue().material;
+    if (current) names.add(current);
+    return [...names].sort((a, b) => a.localeCompare(b));
   }
 
   protected applyListPrice(): void {
@@ -209,7 +255,10 @@ export class TripsPage implements OnInit {
   }
 
   protected async save(): Promise<void> {
-    if (this.form.invalid) return this.toast.error('Completa la fecha, la volqueta, el cliente, el material, el volumen y el precio.');
+    if (this.form.invalid)
+      return this.toast.error(
+        'Completa la fecha, la volqueta, el cliente, la obra, el material, el volumen y el precio.',
+      );
 
     const v = this.form.getRawValue();
     const listPrice = this.listPrice();

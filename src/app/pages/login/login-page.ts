@@ -1,19 +1,20 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';
 import { errorMessage } from '../../core/http/error-message';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './login-page.html',
   styleUrl: './login-page.css',
 })
 export class LoginPage {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   protected readonly auth = inject(AuthStore);
 
   protected readonly error = signal('');
@@ -35,13 +36,18 @@ export class LoginPage {
     try {
       const { email, password } = this.form.getRawValue();
       await this.auth.login(email.trim(), password);
-      await this.router.navigateByUrl('/');
+      await this.router.navigateByUrl(this.returnUrl());
     } catch (err) {
       this.error.set(this.messageFor(err));
       this.form.controls.password.reset('');
     } finally {
       this.loading.set(false);
     }
+  }
+
+  private returnUrl(): string {
+    const url = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/';
+    return url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/login') ? url : '/';
   }
 
   private messageFor(err: unknown): string {

@@ -75,6 +75,7 @@ export class ExpensesPage implements OnInit {
   protected readonly total = computed(() => this.filtered().reduce((sum, e) => sum + e.amount, 0));
 
   ngOnInit(): void {
+    this.startCreate();
     void this.init();
   }
 
@@ -113,7 +114,7 @@ export class ExpensesPage implements OnInit {
   }
 
   protected async cancel(): Promise<void> {
-    if (await this.canLeave()) this.editingId.set(null);
+    if (await this.canLeave()) this.startCreate();
   }
 
   protected async onRowClick(expense: Expense): Promise<void> {
@@ -162,7 +163,7 @@ export class ExpensesPage implements OnInit {
     const id = this.editingId();
     try {
       await firstValueFrom(id ? this.expenseApi.update(id, input) : this.expenseApi.create(input));
-      this.editingId.set(null);
+      this.startCreate();
       this.toast.success(id ? 'Cambios guardados.' : 'Gasto registrado.');
       await this.load();
     } catch (err) {

@@ -7,6 +7,7 @@ export function errorMessage(
   if (!(err instanceof HttpErrorResponse)) return fallback;
   if (err.status === 0) return 'No hay conexión con el servidor.';
   if (relatedRecordsMessage(err)) return '';
+  if (err.status >= 500) return 'El servidor tuvo un problema. Inténtalo de nuevo en un momento.';
 
   const body = err.error;
   if (typeof body === 'string' && body) return body;

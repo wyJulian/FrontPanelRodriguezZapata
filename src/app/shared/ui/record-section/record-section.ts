@@ -20,6 +20,7 @@ export interface SectionField {
   suggestions?: string[];
   options?: SectionOption[];
   wide?: boolean;
+  hint?: string;
 }
 
 export interface SectionColumn {

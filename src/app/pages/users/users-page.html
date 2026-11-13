@@ -10,14 +10,14 @@
     <p class="hint">Haz clic en una cuenta de la lista para editarla en este formulario.</p>
   }
   <div class="grid">
-    <label>Correo electrónico * <input type="email" formControlName="email" autocomplete="off" /></label>
-    <label>Primer nombre * <input type="text" formControlName="firstName" /></label>
-    <label>Segundo nombre <input type="text" formControlName="middleName" /></label>
-    <label>Primer apellido * <input type="text" formControlName="lastName" /></label>
-    <label>Segundo apellido <input type="text" formControlName="secondLastName" /></label>
-    <label>Número de teléfono <input type="tel" formControlName="phoneNumber" /></label>
+    <label>Correo electrónico * <input type="email" formControlName="email" maxlength="150" placeholder="correo@gmail.com" autocomplete="off" /></label>
+    <label>Primer nombre * <input type="text" formControlName="firstName" maxlength="100" placeholder="Juan" /></label>
+    <label>Segundo nombre <input type="text" formControlName="middleName" maxlength="100" placeholder="Carlos" /></label>
+    <label>Primer apellido * <input type="text" formControlName="lastName" maxlength="100" placeholder="Pérez" /></label>
+    <label>Segundo apellido <input type="text" formControlName="secondLastName" maxlength="100" placeholder="Gómez" /></label>
+    <label>Número de teléfono <input type="tel" formControlName="phoneNumber" maxlength="30" placeholder="3101234567" /></label>
     @if (!editing()) {
-      <label>Contraseña * (mín. 8) <input type="password" formControlName="password" autocomplete="new-password" /></label>
+      <label>Contraseña * (mín. 8) <input type="password" formControlName="password" maxlength="100" placeholder="Mínimo 8 caracteres" autocomplete="new-password" /></label>
     }
     <div class="field">
       <span class="fieldlabel">Roles *</span>
@@ -61,7 +61,7 @@
               <tr class="reset" [formGroup]="resetForm">
                 <td colspan="7">
                   <label>Contraseña nueva para {{ user.fullName }} (mín. 8)
-                    <input type="password" formControlName="password" autocomplete="new-password" />
+                    <input type="password" formControlName="password" maxlength="100" placeholder="Mínimo 8 caracteres" autocomplete="new-password" />
                   </label>
                   <button type="button" class="primary" (click)="saveReset(user)">Restablecer</button>
                   <button type="button" (click)="resettingId.set(null)">Cancelar</button>

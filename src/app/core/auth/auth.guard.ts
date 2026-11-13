@@ -3,10 +3,12 @@ import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
 import { MENU } from '../../layout/menu';
 import { AuthStore } from './auth.store';
 
-export const authGuard: CanActivateFn = async () => {
+export const authGuard: CanActivateFn = async (_route, state) => {
   const auth = inject(AuthStore);
   const router = inject(Router);
-  return (await auth.loadUser()) ? true : router.createUrlTree(['/login']);
+  if (await auth.loadUser()) return true;
+  const queryParams = state.url === '/' ? undefined : { returnUrl: state.url };
+  return router.createUrlTree(['/login'], { queryParams });
 };
 
 export const pageGuard: CanActivateChildFn = (route) => {

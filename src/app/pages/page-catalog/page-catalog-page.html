@@ -8,9 +8,9 @@
     <p class="hint" role="status">Estás editando <strong>{{ page.name }}</strong>. Haz clic en otra fila para cambiar de página o pulsa «Nueva página» para crear una. La ruta no se puede cambiar: el código y los permisos de la API la usan como llave.</p>
   }
   <div class="grid">
-    <label>Nombre * <input type="text" formControlName="name" maxlength="100" autocomplete="off" /></label>
+    <label>Nombre * <input type="text" formControlName="name" placeholder="Reportes" maxlength="100" autocomplete="off" /></label>
     <label>Ruta * <input type="text" formControlName="route" maxlength="100" autocomplete="off" placeholder="por-pagar" /></label>
-    <label class="wide">Descripción <input type="text" formControlName="description" maxlength="300" autocomplete="off" /></label>
+    <label class="wide">Descripción <input type="text" formControlName="description" placeholder="Para qué sirve esta página" maxlength="300" autocomplete="off" /></label>
   </div>
   <div class="row">
     <button type="submit" class="primary">{{ editing() ? 'Guardar cambios' : 'Crear página' }}</button>

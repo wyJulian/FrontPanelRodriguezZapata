@@ -19,9 +19,9 @@
                   @for (option of field.options; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
                 </select>
               }
-              @case ('textarea') { <textarea rows="3" [formControlName]="field.key"></textarea> }
+              @case ('textarea') { <textarea rows="3" [formControlName]="field.key" [attr.placeholder]="field.hint ?? null"></textarea> }
               @default {
-                <input [type]="field.type ?? 'text'" [attr.step]="field.step ?? null" [formControlName]="field.key" [attr.list]="field.suggestions ? 'list-' + field.key : null" autocomplete="off" />
+                <input [type]="field.type ?? 'text'" [attr.step]="field.step ?? null" [formControlName]="field.key" [attr.placeholder]="field.hint ?? null" [attr.list]="field.suggestions ? 'list-' + field.key : null" autocomplete="off" />
                 @if (field.suggestions) {
                   <datalist [id]="'list-' + field.key">
                     @for (suggestion of field.suggestions; track suggestion) { <option [value]="suggestion"></option> }
