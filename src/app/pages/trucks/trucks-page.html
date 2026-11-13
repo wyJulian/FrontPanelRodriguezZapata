@@ -17,7 +17,7 @@
                   @for (option of field.options; track option) { <option [value]="option">{{ option }}</option> }
                 </select>
               } @else {
-                <input [type]="field.type ?? 'text'" [attr.step]="field.step ?? null" [formControlName]="field.key" />
+                <input [type]="field.type ?? 'text'" [attr.step]="field.step ?? null" [attr.inputmode]="field.mode ?? null" [attr.placeholder]="field.hint ?? null" [attr.maxlength]="field.max ?? null" [formControlName]="field.key" />
               }
             </label>
           }

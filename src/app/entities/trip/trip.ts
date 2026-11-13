@@ -5,7 +5,18 @@ export const TRIP_TYPE_LABELS: Record<TripType, string> = {
   dump: 'Botadero',
 };
 
-export const MATERIALS = ['Arenilla', 'Arena', 'Base granular', 'Base', 'Subbase', 'Grava', 'Triturado', 'Recebo', 'Tierra', 'Escombro'];
+export const MATERIALS = [
+  'Arenilla',
+  'Arena',
+  'Base granular',
+  'Base',
+  'Subbase',
+  'Grava',
+  'Triturado',
+  'Recebo',
+  'Tierra',
+  'Escombro',
+];
 
 export interface Trip {
   id: number;
@@ -15,6 +26,8 @@ export interface Trip {
   worksiteId: number | null;
   billingStatementId: number | null;
   invoiceId: number | null;
+  billingStatementNumber?: number | null;
+  invoiceNumber?: string | null;
   type: TripType;
   receiptNumber: string | null;
   dispatchNote: string | null;

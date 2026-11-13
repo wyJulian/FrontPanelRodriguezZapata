@@ -3,6 +3,7 @@ export interface SessionUser {
   email: string;
   fullName: string;
   phoneNumber: string | null;
+  emailConfirmed: boolean;
   roles: string[];
 }
 

@@ -57,7 +57,7 @@ export class PortfolioPage implements OnInit {
   protected readonly trips = signal<Trip[]>([]);
   protected readonly clients = signal<Client[]>([]);
   protected readonly loading = signal(true);
-  protected readonly stateFilter = signal<'open' | 'paid' | 'all'>('open');
+  protected readonly stateFilter = signal<'open' | 'paid' | 'all'>('all');
   protected readonly search = signal('');
 
   protected readonly issuing = signal(false);

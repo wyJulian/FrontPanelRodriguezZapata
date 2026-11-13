@@ -2,7 +2,6 @@
   <button type="button" class="primary" (click)="newWorksite()">Nueva obra</button>
 </app-page-header>
 
-@if (editingId() !== null) {
   <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
     <h2>{{ editingId() ? 'Editar obra' : 'Nueva obra' }}</h2>
     <div class="grid">
@@ -12,11 +11,11 @@
           @for (client of clients(); track client.id) { <option [ngValue]="client.id">{{ client.name }}</option> }
         </select>
       </label>
-      <label>Nombre de la obra * <input type="text" formControlName="name" /></label>
-      <label>Ubicación <input type="text" formControlName="location" /></label>
-      <label>Contacto <input type="text" formControlName="contact" /></label>
-      <label>Teléfono <input type="tel" formControlName="phone" /></label>
-      <label>Correo <input type="email" formControlName="email" /></label>
+      <label>Nombre de la obra * <input type="text" formControlName="name" maxlength="150" placeholder="Obra Bodegas Piedra Azul" /></label>
+      <label>Ubicación <input type="text" formControlName="location" maxlength="200" placeholder="Vereda La Ceja, Girardota" /></label>
+      <label>Contacto <input type="text" formControlName="contact" maxlength="150" placeholder="Carlos Ramírez" /></label>
+      <label>Teléfono <input type="tel" formControlName="phone" maxlength="30" placeholder="3101234567" /></label>
+      <label>Correo <input type="email" formControlName="email" maxlength="150" placeholder="obra@correo.com" /></label>
       <label>Estado
         <select formControlName="status">
           @for (status of statuses; track status) { <option [value]="status">{{ statusLabels[status] }}</option> }
@@ -28,7 +27,6 @@
       <button type="button" (click)="cancel()">Cancelar</button>
     </div>
   </form>
-}
 
 <section class="card">
   <div class="listhead">
@@ -72,9 +70,12 @@
 
 @if (pricesOf(); as worksite) {
   <section class="card" [formGroup]="priceForm">
-    <h2>Precios por m³ de {{ worksite.name }}</h2>
+    <div class="listhead">
+      <h2>Precios por m³ de {{ worksite.name }}</h2>
+      <button type="button" class="ghost close" (click)="closePrices()" aria-label="Cerrar los precios">×</button>
+    </div>
     <div class="grid">
-      <label>Material * <input type="text" formControlName="material" /></label>
+      <label>Material * <input type="text" formControlName="material" maxlength="100" placeholder="Arena" /></label>
       <label>Precio por m³ * <input type="number" formControlName="pricePerM3" step="any" /></label>
     </div>
     <div class="row">

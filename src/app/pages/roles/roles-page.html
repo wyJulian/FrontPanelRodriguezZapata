@@ -13,7 +13,7 @@
       }
     </p>
   }
-  <label class="namefield">Nombre del rol * <input type="text" formControlName="name" maxlength="100" autocomplete="off" /></label>
+  <label class="namefield">Nombre del rol * <input type="text" formControlName="name" placeholder="Contador" maxlength="100" autocomplete="off" /></label>
   @if (!selected()?.isSystem) {
     <div class="row">
       <button type="submit" class="primary">{{ editable() ? 'Guardar cambios' : 'Crear rol' }}</button>

@@ -5,6 +5,15 @@
   @if (auth.user(); as user) {
     <p><strong>{{ user.fullName }}</strong> · {{ user.email }} · {{ user.roles.join(', ') }}</p>
     <p class="hint">Teléfono: {{ user.phoneNumber || 'sin registrar' }}</p>
+    <p class="hint">
+      Correo:
+      @if (user.emailConfirmed) {
+        <span class="pill">Confirmado</span>
+      } @else {
+        <span class="pill off">Sin confirmar</span>
+        <button type="button" (click)="sendConfirmation()" [disabled]="sendingEmail()">{{ sendingEmail() ? 'Enviando…' : 'Enviar correo de confirmación' }}</button>
+      }
+    </p>
   }
   <div class="row">
     <button type="button" (click)="auth.logout()">Cerrar sesión</button>
@@ -18,13 +27,13 @@
   <h2>Cambiar contraseña</h2>
   <div class="grid">
     <label>Contraseña actual
-      <input type="password" formControlName="currentPassword" autocomplete="current-password" />
+      <input type="password" formControlName="currentPassword" maxlength="100" placeholder="Tu contraseña actual" autocomplete="current-password" />
     </label>
     <label>Contraseña nueva
-      <input type="password" formControlName="newPassword" autocomplete="new-password" />
+      <input type="password" formControlName="newPassword" maxlength="100" placeholder="Mínimo 8 caracteres" autocomplete="new-password" />
     </label>
     <label>Repite la nueva
-      <input type="password" formControlName="repeat" autocomplete="new-password" />
+      <input type="password" formControlName="repeat" maxlength="100" placeholder="Repite la contraseña nueva" autocomplete="new-password" />
     </label>
   </div>
   <p class="hint">Mínimo 8 caracteres. Las otras sesiones abiertas tendrán que volver a entrar.</p>

@@ -25,6 +25,7 @@ export class AccountPage {
 
   protected readonly saving = signal(false);
   protected readonly armed = signal(false);
+  protected readonly sendingEmail = signal(false);
 
   protected readonly form = this.fb.nonNullable.group(
     {
@@ -52,6 +53,14 @@ export class AccountPage {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  protected async sendConfirmation(): Promise<void> {
+    this.sendingEmail.set(true);
+    const result = await this.auth.requestEmailConfirmation();
+    if (result.ok) this.toast.success(result.message);
+    else this.toast.error(result.message);
+    this.sendingEmail.set(false);
   }
 
   protected async logoutEverywhere(): Promise<void> {

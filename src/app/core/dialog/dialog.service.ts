@@ -5,6 +5,7 @@ export interface DialogRequest {
   title: string;
   message: string;
   confirmLabel: string;
+  cancelLabel: string;
   danger: boolean;
 }
 
@@ -21,8 +22,9 @@ export class DialogService {
     confirmLabel = 'Confirmar',
     danger = true,
     title = '¿Estás seguro?',
+    cancelLabel = 'Cancelar',
   ): Promise<boolean> {
-    return this.open({ kind: 'confirm', title, message, confirmLabel, danger });
+    return this.open({ kind: 'confirm', title, message, confirmLabel, cancelLabel, danger });
   }
 
   discardChanges(): Promise<boolean> {
@@ -35,7 +37,14 @@ export class DialogService {
   }
 
   notice(message: string, title = 'Aviso'): Promise<boolean> {
-    return this.open({ kind: 'notice', title, message, confirmLabel: 'Entendido', danger: false });
+    return this.open({
+      kind: 'notice',
+      title,
+      message,
+      confirmLabel: 'Entendido',
+      cancelLabel: 'Cancelar',
+      danger: false,
+    });
   }
 
   close(accepted: boolean): void {

@@ -50,7 +50,7 @@ export class UsersPage implements OnInit {
     middleName: [''],
     lastName: ['', Validators.required],
     secondLastName: [''],
-    phoneNumber: [''],
+    phoneNumber: ['', Validators.pattern(/^\+?[0-9][0-9 ()\-]{5,28}$/)],
     password: [''],
     isActive: [true],
   });

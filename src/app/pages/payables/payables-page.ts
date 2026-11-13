@@ -69,6 +69,8 @@ export class PayablesPage implements OnInit {
   });
 
   protected readonly payDate = this.fb.nonNullable.control(todayIso(), Validators.required);
+  protected readonly payMode = signal<'full' | 'partial'>('full');
+  protected readonly payAmount = this.fb.nonNullable.control(0, Validators.min(0.01));
 
   protected readonly plates = computed(
     () => new Map(this.trucks().map((t) => [t.id, t.licensePlate])),
@@ -116,10 +118,10 @@ export class PayablesPage implements OnInit {
   protected readonly summary = computed(() => {
     const open = this.rows().filter((r) => r.state !== 'paid');
     return {
-      total: open.reduce((sum, r) => sum + r.payable.amount, 0),
+      total: open.reduce((sum, r) => sum + r.payable.amount - r.payable.paidAmount, 0),
       overdue: open
         .filter((r) => r.state === 'overdue')
-        .reduce((sum, r) => sum + r.payable.amount, 0),
+        .reduce((sum, r) => sum + r.payable.amount - r.payable.paidAmount, 0),
       count: open.length,
     };
   });
@@ -197,7 +199,19 @@ export class PayablesPage implements OnInit {
   protected startPay(payable: AccountPayable): void {
     this.editingId.set(null);
     this.payDate.setValue(todayIso());
+    this.payMode.set('full');
+    this.payAmount.setValue(this.pending(payable));
     this.payingId.set(payable.id);
+  }
+
+  protected pending(payable: AccountPayable): number {
+    return Math.max(payable.amount - payable.paidAmount, 0);
+  }
+
+  protected setPayMode(mode: 'full' | 'partial'): void {
+    this.payMode.set(mode);
+    const payable = this.payingPayable();
+    this.payAmount.setValue(mode === 'full' && payable ? this.pending(payable) : 0);
   }
 
   protected payingPayable(): AccountPayable | undefined {
@@ -240,10 +254,20 @@ export class PayablesPage implements OnInit {
     const id = this.payingId();
     if (!id) return;
     if (this.payDate.invalid) return this.toast.error('Elige la fecha del pago.');
+    const payable = this.payingPayable();
+    const partial = this.payMode() === 'partial';
+    const amount = Number(this.payAmount.value);
+    if (partial && !(amount > 0)) return this.toast.error('Escribe el monto de la cuota.');
+    if (partial && payable && amount > this.pending(payable))
+      return this.toast.error('La cuota no puede superar el saldo pendiente.');
     try {
-      await firstValueFrom(this.api.pay(id, this.payDate.value));
+      await firstValueFrom(this.api.pay(id, this.payDate.value, partial ? amount : null));
       this.payingId.set(null);
-      this.toast.success('Pago registrado. Se creó el gasto correspondiente.');
+      this.toast.success(
+        partial
+          ? 'Cuota registrada. Se creó el gasto por ese monto.'
+          : 'Pago registrado. Se creó el gasto correspondiente.',
+      );
       await this.load();
     } catch (err) {
       this.toast.error(errorMessage(err));
