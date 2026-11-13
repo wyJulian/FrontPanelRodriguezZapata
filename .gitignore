@@ -42,3 +42,10 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Herramientas de IA y archivos generados (no van al repositorio)
+.claude/
+.claude-flow/
+.swarm/
+graphify-out/
+CLAUDE.md
