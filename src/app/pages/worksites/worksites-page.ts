@@ -66,6 +66,7 @@ export class WorksitesPage implements OnInit {
   });
 
   ngOnInit(): void {
+    this.startCreate();
     void this.init();
   }
 
@@ -100,7 +101,7 @@ export class WorksitesPage implements OnInit {
   }
 
   private async canLeave(): Promise<boolean> {
-    if (!this.editingId() || !(this.form.dirty)) return true;
+    if (!this.editingId() || !this.form.dirty) return true;
     return this.dialogs.discardChanges();
   }
 
@@ -109,7 +110,7 @@ export class WorksitesPage implements OnInit {
   }
 
   protected async cancel(): Promise<void> {
-    if (await this.canLeave()) this.editingId.set(null);
+    if (await this.canLeave()) this.startCreate();
   }
 
   protected async onRowClick(worksite: Worksite): Promise<void> {
@@ -156,7 +157,7 @@ export class WorksitesPage implements OnInit {
       await firstValueFrom(
         id ? this.worksiteApi.update(id, input) : this.worksiteApi.create(input),
       );
-      this.editingId.set(null);
+      this.startCreate();
       this.toast.success(id ? 'Cambios guardados.' : 'Obra creada.');
       await this.load();
     } catch (err) {
@@ -195,6 +196,11 @@ export class WorksitesPage implements OnInit {
   protected startEditPrice(price: WorksitePrice): void {
     this.editingPriceId.set(price.id);
     this.priceForm.reset({ material: price.material, pricePerM3: price.pricePerM3 });
+  }
+
+  protected closePrices(): void {
+    this.cancelPrice();
+    this.pricesOf.set(null);
   }
 
   protected cancelPrice(): void {

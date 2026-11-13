@@ -7,3 +7,5 @@
 .rows input, .rows select { min-width: 110px; }
 .rows input.short { min-width: 80px; max-width: 110px; }
 tfoot td { font-weight: 700; border-top: 1px solid var(--glass-line); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

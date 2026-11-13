@@ -10,6 +10,8 @@ import {
 import { RouterOutlet } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth.store';
+import { DialogService } from '../../core/dialog/dialog.service';
+import { ToastService } from '../../core/notification/toast.service';
 import { Alerts } from '../../entities/report/report';
 import { ReportApi } from '../../services/report.api';
 import { AlertsPanel } from '../../shared/ui/alerts-panel/alerts-panel';
@@ -19,6 +21,8 @@ import { SessionWarning } from '../../shared/ui/session-warning/session-warning'
 import { ToastHost } from '../../shared/ui/toast-host/toast-host';
 import { MENU } from '../menu';
 import { Sidebar } from '../sidebar/sidebar';
+
+const EMAIL_PROMPT_KEY = 'pz.emailPrompt';
 
 @Component({
   selector: 'app-shell',
@@ -36,6 +40,8 @@ import { Sidebar } from '../sidebar/sidebar';
 })
 export class Shell implements OnInit, OnDestroy {
   private readonly reports = inject(ReportApi);
+  private readonly dialogs = inject(DialogService);
+  private readonly toast = inject(ToastService);
   private timer: ReturnType<typeof setInterval> | undefined;
 
   protected readonly auth = inject(AuthStore);
@@ -48,6 +54,7 @@ export class Shell implements OnInit, OnDestroy {
   protected readonly searchOpen = signal(false);
 
   ngOnInit(): void {
+    void this.promptEmailConfirmation();
     void this.loadAlerts();
     this.timer = setInterval(() => void this.loadAlerts(), 5 * 60 * 1000);
   }
@@ -67,6 +74,32 @@ export class Shell implements OnInit, OnDestroy {
   protected openAlerts(): void {
     this.alertsOpen.set(true);
     void this.loadAlerts();
+  }
+
+  private async promptEmailConfirmation(): Promise<void> {
+    const user = this.auth.user();
+    if (!user || user.emailConfirmed || this.promptAlreadyShown()) return;
+    const accepted = await this.dialogs.confirm(
+      `Tu correo ${user.email} aún no está confirmado. Confirmarlo te permite recuperar tu contraseña si la olvidas. ¿Te enviamos el correo de confirmación ahora?`,
+      'Enviar correo',
+      false,
+      'Confirma tu correo',
+      'Más tarde',
+    );
+    if (!accepted) return;
+    const result = await this.auth.requestEmailConfirmation();
+    if (result.ok) this.toast.success(result.message);
+    else this.toast.error(result.message);
+  }
+
+  private promptAlreadyShown(): boolean {
+    try {
+      if (sessionStorage.getItem(EMAIL_PROMPT_KEY)) return true;
+      sessionStorage.setItem(EMAIL_PROMPT_KEY, '1');
+    } catch {
+      return false;
+    }
+    return false;
   }
 
   private async loadAlerts(): Promise<void> {

@@ -1,6 +1,8 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { errorMessage } from '../http/error-message';
 import { LoginResult } from '../../entities/auth/auth';
 import { SessionUser } from '../../entities/user/user';
 import { AuthApi } from '../../services/auth.api';
@@ -96,6 +98,33 @@ export class AuthStore {
     this.clear();
     this.sessionNotice.set(SESSION_NOTICES[code ?? 'token_expired'] ?? DEFAULT_NOTICE);
     void this.router.navigate(['/login']);
+  }
+
+  markEmailConfirmed(): void {
+    const user = this.user();
+    if (user) this.user.set({ ...user, emailConfirmed: true });
+  }
+
+  async confirmEmail(token: string): Promise<void> {
+    await firstValueFrom(this.api.confirmEmail(token));
+    this.markEmailConfirmed();
+  }
+
+  async requestEmailConfirmation(): Promise<{ ok: boolean; message: string }> {
+    try {
+      await firstValueFrom(this.api.requestEmailConfirmation());
+      return { ok: true, message: `Te enviamos un correo a ${this.user()?.email}. Ábrelo y pulsa el botón para confirmar.` };
+    } catch (err) {
+      if (err instanceof HttpErrorResponse && err.status === 429)
+        return { ok: false, message: 'Espera un minuto antes de pedir otro correo.' };
+      if (err instanceof HttpErrorResponse && err.status === 503)
+        return { ok: false, message: 'No se pudo enviar el correo. Inténtalo de nuevo más tarde.' };
+      if (err instanceof HttpErrorResponse && err.status === 400) {
+        this.markEmailConfirmed();
+        return { ok: false, message: 'Tu correo ya está confirmado.' };
+      }
+      return { ok: false, message: errorMessage(err) };
+    }
   }
 
   async logoutEverywhere(): Promise<void> {

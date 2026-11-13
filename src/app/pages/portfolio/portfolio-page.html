@@ -15,7 +15,7 @@
   <form class="card" [formGroup]="issueForm" (ngSubmit)="issue()" novalidate>
     <h2>Registrar factura de Siigo</h2>
     <div class="grid">
-      <label>N.º de factura * <input type="text" formControlName="number" /></label>
+      <label>N.º de factura * <input type="text" formControlName="number" maxlength="30" placeholder="FE-1234" /></label>
       <label>Cliente *
         <select formControlName="clientId" (change)="changeIssueClient()">
           <option [ngValue]="0">Elige un cliente…</option>
@@ -75,7 +75,7 @@
       <div class="grid">
         <label class="paydate">Fecha * <input type="date" formControlName="date" /></label>
         <label>Valor * <input type="number" step="any" formControlName="amount" /></label>
-        <label>Nota <input type="text" formControlName="note" /></label>
+        <label>Nota <input type="text" formControlName="note" maxlength="300" placeholder="Abono por transferencia" /></label>
       </div>
       <p class="hint">El abono no puede superar el saldo. Al completar el valor, la factura queda pagada.</p>
       <div class="row">
@@ -119,9 +119,9 @@
     <div class="filters">
       <label>Mostrar
         <select (change)="stateFilter.set($any($event.target).value)">
+          <option value="all">Todas</option>
           <option value="open">Por cobrar</option>
           <option value="paid">Pagadas</option>
-          <option value="all">Todas</option>
         </select>
       </label>
       <label>Buscar <input type="search" placeholder="Cliente o factura" [value]="search()" (input)="search.set($any($event.target).value)" /></label>

@@ -5,7 +5,7 @@
       <p id="dialog-message">{{ dialog.message }}</p>
       <div class="row">
         @if (dialog.kind === 'confirm') {
-          <button type="button" (click)="dialogs.close(false)">Cancelar</button>
+          <button type="button" (click)="dialogs.close(false)">{{ dialog.cancelLabel }}</button>
         }
         <button type="button" class="primary" [class.danger]="dialog.danger" (click)="dialogs.close(true)">{{ dialog.confirmLabel }}</button>
       </div>

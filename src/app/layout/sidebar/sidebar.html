@@ -1,11 +1,18 @@
 <aside>
   <a class="brand" [routerLink]="homeLink()" aria-label="Inicio">
-    <img class="logo" src="logo-ico.jpg" alt="" width="46" height="46" />
+    <img class="logo" src="images/logo-ico.jpg" alt="" width="46" height="46" />
     <span class="brand-text">
       <b>{{ brandTitle() }}</b>
       <small>{{ brandSubtitle() }}</small>
     </span>
   </a>
+
+  <div class="tools">
+    <button type="button" (click)="search.emit()" title="Buscar (Ctrl+K)" aria-label="Buscar (Ctrl+K)">
+      <app-icon name="buscar" />
+      <span class="lbl">Buscar <kbd>Ctrl K</kbd></span>
+    </button>
+  </div>
 
   <nav aria-label="Menú principal">
     @for (item of items(); track item.path) {
@@ -24,10 +31,6 @@
   </nav>
 
   <div class="tools">
-    <button type="button" (click)="search.emit()" title="Buscar (Ctrl+K)" aria-label="Buscar (Ctrl+K)">
-      <app-icon name="buscar" />
-      <span class="lbl">Buscar <kbd>Ctrl K</kbd></span>
-    </button>
     @if (showAlerts()) {
       <button type="button" (click)="alerts.emit()" title="Alertas" [attr.aria-label]="alertCount() > 0 ? 'Alertas, ' + alertCount() + ' pendientes' : 'Alertas'">
         <app-icon name="campana" />

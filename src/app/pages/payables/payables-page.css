@@ -12,3 +12,7 @@
 .paydate { max-width: 220px; margin-bottom: 8px; }
 .pill.bad { color: var(--bad); border-color: #6b2f2a; }
 .pill.warn { color: var(--warn); border-color: #6b4419; }
+
+.paymode { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 8px; padding: 0; border: 0; }
+.paymode legend { margin-bottom: 4px; padding: 0; color: var(--muted); }
+.paymode label { flex-direction: row; align-items: center; gap: 8px; }

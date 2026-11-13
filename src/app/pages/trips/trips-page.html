@@ -21,9 +21,9 @@
           @for (client of clients(); track client.id) { <option [ngValue]="client.id">{{ client.name }}</option> }
         </select>
       </label>
-      <label>Obra
+      <label>Obra *
         <select formControlName="worksiteId" (change)="changeWorksite()">
-          <option [ngValue]="0">Sin obra</option>
+          <option [ngValue]="0">{{ selectedClient() ? 'Elige la obra…' : 'Elige primero el cliente' }}</option>
           @for (worksite of clientWorksites(); track worksite.id) { <option [ngValue]="worksite.id">{{ worksite.name }}</option> }
         </select>
       </label>
@@ -33,14 +33,13 @@
         </select>
       </label>
       <label>Material *
-        <input type="text" formControlName="material" list="materials" (change)="applyListPrice()" autocomplete="off" />
-        <datalist id="materials">
-          @for (price of worksitePrices(); track price.id) { <option [value]="price.material"></option> }
-          @for (material of materials; track material) { <option [value]="material"></option> }
-        </datalist>
+        <select formControlName="material" (change)="applyListPrice()">
+          <option value="">{{ selectedWorksite() ? 'Elige el material…' : 'Elige la obra primero' }}</option>
+          @for (material of materialOptions(); track material) { <option [value]="material">{{ material }}</option> }
+        </select>
       </label>
-      <label>N.º de recibo <input type="text" formControlName="receiptNumber" /></label>
-      <label>N.º de remisión <input type="text" formControlName="dispatchNote" /></label>
+      <label>N.º de recibo <input type="text" formControlName="receiptNumber" maxlength="50" placeholder="123456" /></label>
+      <label>N.º de remisión <input type="text" formControlName="dispatchNote" maxlength="50" placeholder="654321" /></label>
       <label>Volumen (m³) * <input type="number" step="0.01" formControlName="volumeM3" /></label>
       <label>Precio por m³ * <input type="number" step="any" formControlName="pricePerM3" /></label>
     </div>
@@ -97,7 +96,11 @@
               <td class="num">{{ trip.pricePerM3 | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}</td>
               <td class="num"><strong>{{ trip.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></td>
               <td>{{ references(trip) }}</td>
-              <td><span class="pill" [class.off]="!isLinked(trip)">{{ stateOf(trip) }}</span></td>
+              <td class="links">
+                @if (trip.billingStatementId) { <span class="pill">Relación {{ trip.billingStatementNumber }}</span> }
+                @if (trip.invoiceId) { <span class="pill">Factura {{ trip.invoiceNumber }}</span> }
+                @if (!isLinked(trip)) { <span class="pill off">Pendiente</span> }
+              </td>
               <td class="actions">
                 @if (isLinked(trip)) {
                   <span class="hint">Ya facturado o en relación</span>

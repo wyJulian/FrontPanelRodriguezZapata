@@ -17,6 +17,11 @@ export interface ChangePasswordInput {
   newPassword: string;
 }
 
+export interface RecoverPasswordInput {
+  token: string;
+  newPassword: string;
+}
+
 export interface RefreshResult {
   token: string;
   expiresAt: string;

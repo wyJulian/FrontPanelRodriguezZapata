@@ -8,10 +8,10 @@
     <p class="hint" role="status">Estás editando a <strong>{{ client.name }}</strong>. Haz clic en otra fila para cambiar de cliente o pulsa «Nuevo cliente» para crear uno.</p>
   }
   <div class="grid">
-    <label>Nombre * <input type="text" formControlName="name" /></label>
-    <label>NIT <input type="text" formControlName="taxId" /></label>
-    <label>Teléfono <input type="tel" formControlName="phone" /></label>
-    <label>Correo <input type="email" formControlName="email" /></label>
+    <label>Nombre * <input type="text" formControlName="name" maxlength="150" placeholder="Constructora Ejemplo S.A.S." /></label>
+    <label>NIT <input type="text" inputmode="numeric" formControlName="taxId" maxlength="30" placeholder="900123456-7" /></label>
+    <label>Teléfono <input type="tel" formControlName="phone" maxlength="30" placeholder="3101234567" /></label>
+    <label>Correo <input type="email" formControlName="email" maxlength="150" placeholder="contacto@empresa.com" /></label>
   </div>
   <div class="row">
     <button type="submit" class="primary">{{ editing() ? 'Guardar cambios' : 'Crear cliente' }}</button>

@@ -5,8 +5,6 @@ export interface BillingStatement {
   number: number;
   clientId: number;
   date: string;
-  fromDate: string | null;
-  toDate: string | null;
   invoiceId: number | null;
   createdDate: string;
   modifiedDate: string | null;
@@ -30,15 +28,11 @@ export interface ComposeTripInput {
 export interface ComposeInput {
   clientId: number;
   date: string;
-  fromDate: string | null;
-  toDate: string | null;
   trips: ComposeTripInput[];
 }
 
 export interface RecomposeInput {
   date: string;
-  fromDate: string | null;
-  toDate: string | null;
   trips: (ComposeTripInput & { id?: number })[];
 }
 

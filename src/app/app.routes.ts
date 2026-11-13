@@ -9,6 +9,25 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/login/login-page').then((m) => m.LoginPage),
   },
   {
+    path: 'recuperar',
+    title: 'Recuperar contraseña',
+    loadComponent: () =>
+      import('./pages/forgot-password/forgot-password-page').then((m) => m.ForgotPasswordPage),
+  },
+  {
+    path: 'restablecer',
+    title: 'Contraseña nueva',
+    loadComponent: () =>
+      import('./pages/reset-password/reset-password-page').then((m) => m.ResetPasswordPage),
+  },
+  {
+    path: 'confirmar-correo',
+    title: 'Confirma tu correo',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/confirm-email/confirm-email-page').then((m) => m.ConfirmEmailPage),
+  },
+  {
     path: '',
     component: Shell,
     canActivate: [authGuard],

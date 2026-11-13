@@ -13,8 +13,6 @@
         </select>
       </label>
       <label>Fecha de la relación * <input type="date" formControlName="date" /></label>
-      <label>Desde <input type="date" formControlName="fromDate" /></label>
-      <label>Hasta <input type="date" formControlName="toDate" /></label>
     </div>
     @if (editing()) {
       <p class="hint">El cliente y el número no se pueden cambiar. Las filas que quites se borran como viajes al guardar los cambios.</p>
@@ -40,8 +38,8 @@
                 </select>
               </td>
               <td>
-                <select formControlName="worksiteId" (change)="applyListPrice(i)">
-                  <option [ngValue]="0">Sin obra</option>
+                <select formControlName="worksiteId" (change)="changeWorksite(i)">
+                  <option [ngValue]="0">{{ selectedClient() ? 'Elige la obra…' : 'Elige primero el cliente' }}</option>
                   @for (worksite of clientWorksites(); track worksite.id) { <option [ngValue]="worksite.id">{{ worksite.name }}</option> }
                 </select>
               </td>
@@ -51,10 +49,13 @@
                 </select>
               </td>
               <td>
-                <input type="text" formControlName="material" list="statement-materials" (change)="applyListPrice(i)" autocomplete="off" />
+                <select formControlName="material" (change)="applyListPrice(i)">
+                  <option value="">{{ rows.at(i).getRawValue().worksiteId ? 'Elige el material…' : 'Elige la obra primero' }}</option>
+                  @for (material of materialsFor(i); track material) { <option [value]="material">{{ material }}</option> }
+                </select>
               </td>
-              <td><input type="text" formControlName="receiptNumber" class="short" /></td>
-              <td><input type="text" formControlName="dispatchNote" class="short" /></td>
+              <td><input type="text" formControlName="receiptNumber" maxlength="50" placeholder="123456" class="short" /></td>
+              <td><input type="text" formControlName="dispatchNote" maxlength="50" placeholder="654321" class="short" /></td>
               <td><input type="number" step="0.01" formControlName="volumeM3" class="short" /></td>
               <td><input type="number" step="any" formControlName="pricePerM3" class="short" /></td>
               <td class="num">{{ rowTotal(i) | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
@@ -67,9 +68,6 @@
         </tfoot>
       </table>
     </div>
-    <datalist id="statement-materials">
-      @for (material of materials; track material) { <option [value]="material"></option> }
-    </datalist>
 
     <div class="row">
       <button type="button" (click)="addRow()">Agregar fila</button>
@@ -92,6 +90,16 @@
     </div>
   </div>
 
+  @if (selected().length > 0) {
+    <div class="row">
+      <span>{{ selected().length }} seleccionada{{ selected().length === 1 ? '' : 's' }}</span>
+      <button type="button" class="primary" [disabled]="chosen().length < 2 || !!mergeIssue()" (click)="merge()">Unir relaciones</button>
+      <button type="button" (click)="selected.set([])">Limpiar</button>
+      @if (mergeIssue(); as issue) { <span class="error" role="alert">{{ issue }}</span> }
+      @else if (chosen().length < 2) { <span class="hint">Elige al menos dos relaciones del mismo cliente.</span> }
+    </div>
+  }
+
   @if (loading()) {
     <p class="hint">Cargando…</p>
   } @else if (list().length === 0) {
@@ -100,15 +108,19 @@
     <div class="tablewrap">
       <table>
         <thead>
-          <tr><th>N.º</th><th>Cliente</th><th>Fecha</th><th>Periodo</th><th class="num">Viajes</th><th class="num">Total</th><th>Estado</th><th>PDF</th><th></th></tr>
+          <tr><th><span class="sr-only">Elegir</span></th><th>N.º</th><th>Cliente</th><th>Fecha</th><th class="num">Viajes</th><th class="num">Total</th><th>Estado</th><th>PDF</th><th></th></tr>
         </thead>
         <tbody>
           @for (item of list(); track item.statement.id) {
             <tr>
+              <td>
+                @if (!item.statement.invoiceId) {
+                  <input type="checkbox" [checked]="selected().includes(item.statement.id)" (change)="toggle(item.statement.id)" [attr.aria-label]="'Elegir la relación n.º ' + item.statement.number" />
+                }
+              </td>
               <td><strong>{{ item.statement.number }}</strong></td>
               <td>{{ clientNames().get(item.statement.clientId) ?? '—' }}</td>
               <td>{{ item.statement.date | date: 'dd/MM/yyyy' }}</td>
-              <td>@if (item.statement.fromDate && item.statement.toDate) { {{ item.statement.fromDate | date: 'dd/MM' }} – {{ item.statement.toDate | date: 'dd/MM/yyyy' }} } @else { — }</td>
               <td class="num">{{ item.count | number }}</td>
               <td class="num"><strong>{{ item.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></td>
               <td><span class="pill" [class.off]="item.state === 'Sin facturar'">{{ item.state }}</span>@if (item.invoice) { <span class="hint"> · {{ item.invoice }}</span> }</td>

@@ -72,7 +72,7 @@ export class TruckSheetPage implements OnInit {
     subtitle: 'SOAT, técnico-mecánica, pólizas y demás documentos de la volqueta.',
     emptyText: 'Todavía no hay documentos registrados.',
     fields: () => [
-      { key: 'document', label: 'Documento *', required: true, suggestions: DOCUMENT_NAMES },
+      { key: 'document', label: 'Documento *', required: true, suggestions: DOCUMENT_NAMES, hint: 'SOAT' },
       { key: 'expirationDate', label: 'Vence el *', type: 'date', required: true },
     ],
     columns: [
@@ -111,11 +111,11 @@ export class TruckSheetPage implements OnInit {
         suggestions: SCHEDULED_ACTIVITIES,
         wide: true,
       },
-      { key: 'intervalKm', label: 'Cada (km)', type: 'number' },
-      { key: 'lastKm', label: 'Último km', type: 'number' },
-      { key: 'nextKm', label: 'Próximo km', type: 'number' },
+      { key: 'intervalKm', label: 'Cada (km)', type: 'number', hint: '10000' },
+      { key: 'lastKm', label: 'Último km', type: 'number', hint: '150000' },
+      { key: 'nextKm', label: 'Próximo km', type: 'number', hint: '160000' },
       { key: 'date', label: 'Fecha programada', type: 'date' },
-      { key: 'notes', label: 'Observaciones', wide: true },
+      { key: 'notes', label: 'Observaciones', wide: true, hint: 'Ejemplo: revisar en la próxima parada' },
     ],
     columns: [
       { label: 'Actividad', value: (r) => r.activity },
@@ -165,7 +165,7 @@ export class TruckSheetPage implements OnInit {
     emptyText: 'Todavía no hay trabajos mecánicos.',
     fields: () => [
       { key: 'date', label: 'Fecha *', type: 'date', required: true },
-      { key: 'km', label: 'Kilometraje', type: 'number' },
+      { key: 'km', label: 'Kilometraje', type: 'number', hint: '150000' },
       {
         key: 'type',
         label: 'Tipo *',
@@ -176,11 +176,11 @@ export class TruckSheetPage implements OnInit {
           label: MAINTENANCE_TYPE_LABELS[t],
         })),
       },
-      { key: 'system', label: 'Sistema' },
-      { key: 'description', label: 'Trabajo realizado *', type: 'textarea', required: true, wide: true },
-      { key: 'parts', label: 'Repuestos' },
-      { key: 'workshop', label: 'Taller' },
-      { key: 'amount', label: 'Valor', type: 'number' },
+      { key: 'system', label: 'Sistema', hint: 'Frenos' },
+      { key: 'description', label: 'Trabajo realizado *', type: 'textarea', required: true, wide: true, hint: 'Cambio de pastillas de freno' },
+      { key: 'parts', label: 'Repuestos', hint: 'Pastillas, discos' },
+      { key: 'workshop', label: 'Taller', hint: 'Taller Mecánico Los Andes' },
+      { key: 'amount', label: 'Valor', type: 'number', hint: '450000' },
       {
         key: 'scheduledActivity',
         label: 'Actividad programada',
@@ -248,7 +248,7 @@ export class TruckSheetPage implements OnInit {
         suggestions: this.truck()?.axles === '6x4' ? TIRE_POSITIONS_6X4 : TIRE_POSITIONS_4X2,
         wide: true,
       },
-      { key: 'brand', label: 'Marca' },
+      { key: 'brand', label: 'Marca', hint: 'Michelin' },
       {
         key: 'condition',
         label: 'Estado',
@@ -258,9 +258,9 @@ export class TruckSheetPage implements OnInit {
           label: TIRE_CONDITION_LABELS[c],
         })),
       },
-      { key: 'treadDepthMm', label: 'Labrado (mm)', type: 'number', step: '0.1' },
-      { key: 'pressurePsi', label: 'Presión (psi)', type: 'number' },
-      { key: 'notes', label: 'Observaciones', wide: true },
+      { key: 'treadDepthMm', label: 'Labrado (mm)', type: 'number', step: '0.1', hint: '8' },
+      { key: 'pressurePsi', label: 'Presión (psi)', type: 'number', hint: '110' },
+      { key: 'notes', label: 'Observaciones', wide: true, hint: 'Ejemplo: revisar en la próxima parada' },
     ],
     columns: [
       { label: 'Posición', value: (r) => r.position },
@@ -305,11 +305,11 @@ export class TruckSheetPage implements OnInit {
     emptyText: 'Todavía no hay registros mensuales.',
     fields: () => [
       { key: 'month', label: 'Mes *', type: 'month', required: true },
-      { key: 'startKm', label: 'Km de inicio', type: 'number' },
-      { key: 'endKm', label: 'Km de fin', type: 'number' },
-      { key: 'gallons', label: 'Combustible (galones)', type: 'number', step: '0.1' },
-      { key: 'days', label: 'Días trabajados', type: 'number' },
-      { key: 'hours', label: 'Horas de motor', type: 'number', step: '0.1' },
+      { key: 'startKm', label: 'Km de inicio', type: 'number', hint: '150000' },
+      { key: 'endKm', label: 'Km de fin', type: 'number', hint: '152000' },
+      { key: 'gallons', label: 'Combustible (galones)', type: 'number', step: '0.1', hint: '350' },
+      { key: 'days', label: 'Días trabajados', type: 'number', hint: '22' },
+      { key: 'hours', label: 'Horas de motor', type: 'number', step: '0.1', hint: '180' },
     ],
     columns: [
       { label: 'Mes', value: (r) => month(r.month) },
@@ -365,8 +365,8 @@ export class TruckSheetPage implements OnInit {
     emptyText: 'Sin novedades.',
     fields: () => [
       { key: 'date', label: 'Fecha *', type: 'date', required: true },
-      { key: 'reportedBy', label: 'Registrada por' },
-      { key: 'text', label: 'Novedad *', type: 'textarea', required: true, wide: true },
+      { key: 'reportedBy', label: 'Registrada por', hint: 'Carlos Ramírez' },
+      { key: 'text', label: 'Novedad *', type: 'textarea', required: true, wide: true, hint: 'Comparendo por exceso de velocidad en la vía' },
     ],
     columns: [
       { label: 'Fecha', value: (r) => date(r.date) },
