@@ -1,0 +1,97 @@
+<app-page-header title="Resultados" subtitle="Ingresos, gastos y utilidad por mes, por volqueta y por categoría. Todo se calcula con los viajes y gastos registrados.">
+  <div class="pick">
+    <label>Año <input type="number" min="2000" max="2100" [value]="year()" (change)="setYear($any($event.target).value)" /></label>
+    <label>Detalle de volquetas y gastos
+      <select [value]="month()" (change)="setMonth($any($event.target).value)">
+        <option value="">Todo el año</option>
+        @for (option of monthOptions(); track option.value) { <option [value]="option.value" [selected]="option.value === month()">{{ option.label }}</option> }
+      </select>
+    </label>
+  </div>
+</app-page-header>
+
+@if (data(); as d) {
+  <div class="grid kpis">
+    <div class="card kpi"><span class="label">Ingresos {{ d.year }}</span><strong class="val">{{ d.totalIncome | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong><span class="hint">{{ d.totalTrips }} viaje{{ d.totalTrips === 1 ? '' : 's' }}</span></div>
+    <div class="card kpi"><span class="label">Gastos {{ d.year }}</span><strong class="val">{{ d.totalExpense | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong><span class="hint">Incluye los generales</span></div>
+    <div class="card kpi"><span class="label">Utilidad {{ d.year }}</span><strong class="val" [class.neg]="profit() < 0">{{ profit() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong><span class="hint">Margen {{ margin(d.totalIncome, profit()) }}</span></div>
+    <div class="card kpi"><span class="label">Cobrado {{ d.year }}</span><strong class="val">{{ d.totalCollected | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong><span class="hint">Abonos y pagos recibidos</span></div>
+  </div>
+
+  <section class="card">
+    <h2>Por mes</h2>
+    @if (d.months.length === 0) {
+      <p class="hint">No hay movimientos en {{ d.year }}.</p>
+    } @else {
+      <app-bar-chart [groups]="groups()" [series]="series" />
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Mes</th><th class="num">Viajes</th><th class="num">Ingresos</th><th class="num">Gastos</th><th class="num">Utilidad</th><th class="num">vs mes anterior</th><th class="num">Cobrado</th></tr></thead>
+          <tbody>
+            @for (m of d.months; track m.month) {
+              <tr>
+                <td>{{ label(m.month, true) }}</td>
+                <td class="num">{{ m.tripCount | number }}</td>
+                <td class="num">{{ m.income | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+                <td class="num">{{ m.expense | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+                <td class="num" [class.neg]="m.profit < 0"><strong>{{ m.profit | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></td>
+                <td class="num" [class.up]="m.profit > m.previousProfit" [class.neg]="m.profit < m.previousProfit">{{ trend(m.profit, m.previousProfit) }} {{ m.previousProfit | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+                <td class="num">{{ m.collected | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr><td>Total</td><td class="num">{{ d.totalTrips | number }}</td><td class="num">{{ d.totalIncome | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td><td class="num">{{ d.totalExpense | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td><td class="num" [class.neg]="profit() < 0">{{ profit() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td><td></td><td class="num">{{ d.totalCollected | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td></tr>
+          </tfoot>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section class="card">
+    <h2>Por volqueta · {{ scope() }}</h2>
+    @if (d.trucks.length === 0) {
+      <p class="hint">No hay volquetas para mostrar.</p>
+    } @else {
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Placa</th><th class="num">Viajes</th><th class="num">m³</th><th class="num">Ingresos</th><th class="num">Gastos</th><th class="num">Utilidad</th><th class="num">Margen</th><th class="num">Km</th></tr></thead>
+          <tbody>
+            @for (t of d.trucks; track t.truckId) {
+              <tr>
+                <td><a [routerLink]="['/volquetas', t.truckId]">{{ t.licensePlate }}</a>@if (!t.isActive) { <span class="pill off">Inactiva</span> }</td>
+                <td class="num">{{ t.tripCount | number }}</td>
+                <td class="num">{{ t.volume | number: '1.0-1' }}</td>
+                <td class="num">{{ t.income | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+                <td class="num">{{ t.expense | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+                <td class="num" [class.neg]="t.profit < 0"><strong>{{ t.profit | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></td>
+                <td class="num">{{ margin(t.income, t.profit) }}</td>
+                <td class="num">{{ t.km | number }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">Gastos generales sin volqueta en este periodo: <strong>{{ d.generalExpense | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong> (no se reparten entre volquetas).</p>
+    }
+  </section>
+
+  <section class="card">
+    <h2>Gastos por categoría · {{ scope() }}</h2>
+    @if (categories().length === 0) {
+      <p class="hint">No hay gastos en este periodo.</p>
+    } @else {
+      <ul class="cats">
+        @for (c of categories(); track c.name) {
+          <li>
+            <div class="catline"><span>{{ c.name }}</span><strong>{{ c.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></div>
+            <div class="track"><div class="fill" [style.width.%]="c.share"></div></div>
+            <span class="hint">{{ c.share | number: '1.0-0' }} % del total</span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+} @else if (loading()) {
+  <p class="hint">Cargando…</p>
+}

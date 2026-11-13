@@ -1,0 +1,14 @@
+.actions { white-space: nowrap; text-align: right; }
+.kpis { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.kpi { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.kpi .label { font-size: 13px; font-weight: 500; color: var(--muted); }
+.kpi .val { font-family: var(--display); font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kpi .bad { color: var(--bad); }
+.listhead { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.listhead h2 { margin: 0; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; }
+.filters label { min-width: 170px; }
+.wide { margin-bottom: 14px; }
+.paydate { max-width: 220px; margin-bottom: 8px; }
+.pill.bad { color: var(--bad); border-color: #6b2f2a; }
+.pill.warn { color: var(--warn); border-color: #6b4419; }

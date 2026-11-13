@@ -1,0 +1,183 @@
+<app-page-header title="Cartera" subtitle="Facturas por cobrar, abonos y viajes que todavía no se han facturado. Vence 30 días después de la emisión.">
+  <button type="button" class="primary" (click)="startIssue()">Registrar factura</button>
+</app-page-header>
+
+@if (portfolio(); as p) {
+  <div class="grid kpis">
+    <div class="card kpi"><span class="label">Por cobrar</span><strong class="val">{{ p.receivable | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong><span class="hint">{{ p.pendingInvoiceCount }} factura{{ p.pendingInvoiceCount === 1 ? '' : 's' }} sin pagar</span></div>
+    <div class="card kpi"><span class="label">Vencido</span><strong class="val bad">{{ p.overdue | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong><span class="hint">Pasó su fecha de cobro</span></div>
+    <div class="card kpi"><span class="label">Sin facturar</span><strong class="val">{{ p.unbilledAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong><span class="hint">{{ p.unbilledTripCount }} viaje{{ p.unbilledTripCount === 1 ? '' : 's' }}, {{ p.unbilledWithoutStatementCount }} sin relación</span></div>
+    <div class="card kpi"><span class="label">Cobrado este mes</span><strong class="val">{{ p.collectedThisMonth | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong><span class="hint">Abonos y pagos del mes</span></div>
+  </div>
+}
+
+@if (issuing()) {
+  <form class="card" [formGroup]="issueForm" (ngSubmit)="issue()" novalidate>
+    <h2>Registrar factura de Siigo</h2>
+    <div class="grid">
+      <label>N.º de factura * <input type="text" formControlName="number" /></label>
+      <label>Cliente *
+        <select formControlName="clientId" (change)="changeIssueClient()">
+          <option [ngValue]="0">Elige un cliente…</option>
+          @for (client of clients(); track client.id) { <option [ngValue]="client.id">{{ client.name }}</option> }
+        </select>
+      </label>
+      <label>Fecha de emisión * <input type="date" formControlName="issueDate" /></label>
+    </div>
+
+    @if (issueClient()) {
+      <h3>Relaciones sin factura</h3>
+      @if (availableStatements().length === 0) {
+        <p class="hint">Este cliente no tiene relaciones por facturar.</p>
+      } @else {
+        <ul class="picks">
+          @for (statement of availableStatements(); track statement.id) {
+            <li>
+              <label>
+                <input type="checkbox" [checked]="selectedStatements().includes(statement.id)" (change)="toggle('statements', statement.id)" />
+                <span>Relación {{ statement.number }} · {{ statement.date | date: 'dd/MM/yyyy' }} · <strong>{{ statementTotals().get(statement.id) ?? 0 | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></span>
+              </label>
+            </li>
+          }
+        </ul>
+      }
+
+      <h3>Viajes sueltos (sin relación)</h3>
+      @if (availableTrips().length === 0) {
+        <p class="hint">No hay viajes sueltos por facturar.</p>
+      } @else {
+        <ul class="picks">
+          @for (trip of availableTrips(); track trip.id) {
+            <li>
+              <label>
+                <input type="checkbox" [checked]="selectedTrips().includes(trip.id)" (change)="toggle('trips', trip.id)" />
+                <span>{{ trip.date | date: 'dd/MM/yyyy' }} · {{ trip.material }} · {{ trip.volumeM3 }} m³ · <strong>{{ trip.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></span>
+              </label>
+            </li>
+          }
+        </ul>
+      }
+    }
+
+    <p class="calc">Total de la factura: <strong>{{ issueTotal() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong> <span class="hint">· suma de los viajes elegidos</span></p>
+    <div class="row">
+      <button type="submit" class="primary">Registrar factura</button>
+      <button type="button" (click)="issuing.set(false)">Cancelar</button>
+    </div>
+  </form>
+}
+
+@if (payingInvoice(); as invoice) {
+  <section class="card">
+    <h2>Registrar abono</h2>
+    <p>Factura <strong>{{ invoice.number }}</strong> · {{ invoice.clientName }} · saldo <strong>{{ invoice.balance | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></p>
+    <form [formGroup]="payForm" (ngSubmit)="confirmPay()" novalidate>
+      <div class="grid">
+        <label class="paydate">Fecha * <input type="date" formControlName="date" /></label>
+        <label>Valor * <input type="number" step="any" formControlName="amount" /></label>
+        <label>Nota <input type="text" formControlName="note" /></label>
+      </div>
+      <p class="hint">El abono no puede superar el saldo. Al completar el valor, la factura queda pagada.</p>
+      <div class="row">
+        <button type="submit" class="primary">Guardar abono</button>
+        <button type="button" (click)="payingId.set(null)">Cancelar</button>
+      </div>
+    </form>
+  </section>
+}
+
+@if (viewingInvoice(); as invoice) {
+  <section class="card">
+    <h2>Abonos de la factura {{ invoice.number }}</h2>
+    @if (payments().length === 0) {
+      <p class="hint">Esta factura no tiene abonos registrados.</p>
+    } @else {
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Fecha</th><th class="num">Valor</th><th>Nota</th><th>Registrado por</th><th></th></tr></thead>
+          <tbody>
+            @for (payment of payments(); track payment.id) {
+              <tr>
+                <td>{{ payment.date | date: 'dd/MM/yyyy' }}</td>
+                <td class="num">{{ payment.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+                <td>{{ payment.note ?? '—' }}</td>
+                <td>{{ payment.recordedBy ?? '—' }}</td>
+                <td class="actions"><app-confirm-button label="Quitar" message="Se quitará el abono; si queda saldo, la factura se reabre." (confirmed)="removePayment(payment)" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="row"><button type="button" (click)="viewingId.set(null)">Cerrar</button></div>
+  </section>
+}
+
+<section class="card">
+  <div class="listhead">
+    <h2>Facturas</h2>
+    <div class="filters">
+      <label>Mostrar
+        <select (change)="stateFilter.set($any($event.target).value)">
+          <option value="open">Por cobrar</option>
+          <option value="paid">Pagadas</option>
+          <option value="all">Todas</option>
+        </select>
+      </label>
+      <label>Buscar <input type="search" placeholder="Cliente o factura" [value]="search()" (input)="search.set($any($event.target).value)" /></label>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="hint">Cargando…</p>
+  } @else if (rows().length === 0) {
+    <p class="hint">No hay facturas para mostrar.</p>
+  } @else {
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Factura</th><th>Cliente</th><th>Emisión</th><th>Vence</th><th class="num">Valor</th><th class="num">Abonado</th><th class="num">Saldo</th><th>Estado</th><th>PDF</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (invoice of rows(); track invoice.id) {
+            <tr>
+              <td><strong>{{ invoice.number }}</strong></td>
+              <td>{{ invoice.clientName }}</td>
+              <td>{{ invoice.issueDate | date: 'dd/MM/yyyy' }}</td>
+              <td>{{ invoice.dueDate | date: 'dd/MM/yyyy' }}</td>
+              <td class="num">{{ invoice.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+              <td class="num">{{ invoice.paidAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+              <td class="num"><strong>{{ invoice.balance | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></td>
+              <td>
+                <span class="pill" [class.bad]="invoice.state === 'overdue'" [class.off]="invoice.state === 'pending'">
+                  {{ stateLabels[invoice.state] }}@if (invoice.state === 'overdue') { · {{ -invoice.daysToDue }} d }
+                </span>
+              </td>
+              <td>
+                <app-pdf-attachment
+                  [hasPdf]="invoice.hasPdf"
+                  [name]="invoice.pdfName"
+                  [subject]="'la factura ' + invoice.number"
+                  [busy]="pdfBusyId() === invoice.id"
+                  (picked)="attachPdf(invoice, $event)"
+                  (view)="viewPdf(invoice)"
+                  (remove)="removePdf(invoice)"
+                />
+              </td>
+              <td class="actions">
+                @if (invoice.state !== 'paid') {
+                  <button type="button" class="primary" (click)="startPay(invoice)">Abonar</button>
+                  <app-confirm-button label="Marcar pagada" [danger]="false" message="Se registrará el saldo que falta como un abono y la factura quedará pagada." (confirmed)="markPaid(invoice)" />
+                } @else {
+                  <span class="hint">Pagada{{ invoice.paidDate ? ' el ' + (invoice.paidDate | date: 'dd/MM/yyyy') : '' }}</span>
+                }
+                <button type="button" (click)="showPayments(invoice)">Abonos ({{ invoice.paymentCount }})</button>
+                <app-confirm-button label="Eliminar" message="Se eliminará la factura; sus viajes y relaciones quedarán sin facturar." (confirmed)="remove(invoice)" />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

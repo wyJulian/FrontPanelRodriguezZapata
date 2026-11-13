@@ -1,0 +1,9 @@
+.actions { white-space: nowrap; text-align: right; }
+.listhead { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.listhead h2 { margin: 0; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; }
+.filters label { min-width: 170px; }
+.rows td { padding: 6px; vertical-align: middle; }
+.rows input, .rows select { min-width: 110px; }
+.rows input.short { min-width: 80px; max-width: 110px; }
+tfoot td { font-weight: 700; border-top: 1px solid var(--glass-line); }

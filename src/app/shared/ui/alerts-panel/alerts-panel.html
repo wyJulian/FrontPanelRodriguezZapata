@@ -1,0 +1,77 @@
+<dialog #box (close)="open.set(false)" (click)="backdrop($event)" aria-labelledby="alerts-title">
+  <div class="head">
+    <h2 id="alerts-title">Alertas</h2>
+    <button type="button" class="ghost" (click)="open.set(false)" aria-label="Cerrar las alertas">×</button>
+  </div>
+
+  @if (loading() && !alerts()) {
+    <p class="hint">Cargando…</p>
+  } @else if (alerts(); as data) {
+    @if (data.total === 0) {
+      <p class="hint">No hay alertas por ahora.</p>
+    } @else {
+      <div class="sections">
+        @if (data.invoices.length > 0) {
+          <section aria-labelledby="alerts-invoices">
+            <h3 id="alerts-invoices">Facturas vencidas · {{ data.invoices.length }}</h3>
+            <ul>
+              @for (item of data.invoices; track item.invoiceId) {
+                <li>
+                  <a routerLink="/cartera" (click)="open.set(false)">
+                    <span class="name">{{ item.number }} · {{ item.clientName }}</span>
+                    <span class="meta">{{ item.balance | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} · {{ overdueLabel(item.daysOverdue) }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+        @if (data.payables.length > 0) {
+          <section aria-labelledby="alerts-payables">
+            <h3 id="alerts-payables">Por pagar · {{ data.payables.length }}</h3>
+            <ul>
+              @for (item of data.payables; track item.accountPayableId) {
+                <li>
+                  <a routerLink="/por-pagar" (click)="open.set(false)">
+                    <span class="name">{{ item.supplier }}@if (item.supplierInvoice) { · {{ item.supplierInvoice }} }</span>
+                    <span class="meta">{{ item.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} · {{ dueLabel(item.daysToDue) }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+        @if (data.documents.length > 0) {
+          <section aria-labelledby="alerts-documents">
+            <h3 id="alerts-documents">Documentos · {{ data.documents.length }}</h3>
+            <ul>
+              @for (item of data.documents; track item.documentExpirationId) {
+                <li>
+                  <a [routerLink]="['/volquetas', item.truckId]" (click)="open.set(false)">
+                    <span class="name">{{ item.licensePlate }} · {{ item.document }}</span>
+                    <span class="meta">{{ expireLabel(item.daysToExpire) }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+        @if (data.maintenance.length > 0) {
+          <section aria-labelledby="alerts-maintenance">
+            <h3 id="alerts-maintenance">Mantenimiento · {{ data.maintenance.length }}</h3>
+            <ul>
+              @for (item of data.maintenance; track $index) {
+                <li>
+                  <a [routerLink]="['/volquetas', item.truckId]" (click)="open.set(false)">
+                    <span class="name">{{ item.licensePlate }} · {{ item.title }}</span>
+                    <span class="meta" [class.bad]="item.overdue">{{ maintenanceLabel(item) }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    }
+  }
+</dialog>

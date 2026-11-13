@@ -1,0 +1,41 @@
+<app-page-header title="Empresa" subtitle="Datos de la empresa y su logo. Los usan los documentos y reportes." />
+
+@if (loading()) {
+  <p class="hint">Cargando…</p>
+} @else {
+  <div class="layout">
+    <section class="card logo-card">
+      <h2>Logo</h2>
+      <div class="preview" [class.empty]="!logo()">
+        @if (logo(); as src) {
+          <img [src]="src" alt="Logo de la empresa" />
+        } @else {
+          <span class="hint">Sin logo</span>
+        }
+      </div>
+      <div class="row">
+        <label class="upload">
+          <span>{{ logo() ? 'Cambiar logo' : 'Subir logo' }}</span>
+          <input type="file" accept="image/*" (change)="chooseLogo($event)" />
+        </label>
+        @if (logo()) { <button type="button" class="danger" (click)="removeLogo()">Quitar</button> }
+      </div>
+      <p class="hint">Se reduce a 400 px y se guarda como JPG. El cambio se aplica al pulsar «Guardar».</p>
+    </section>
+
+    <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h2>{{ company() ? 'Datos de la empresa' : 'Registrar la empresa' }}</h2>
+      <div class="grid">
+        <label class="wide">Nombre * <input type="text" formControlName="name" autocomplete="organization" /></label>
+        <label>NIT <input type="text" formControlName="taxId" /></label>
+        <label>Ciudad <input type="text" formControlName="city" /></label>
+        <label class="wide">Dirección <input type="text" formControlName="address" autocomplete="street-address" /></label>
+        <label>Teléfonos <input type="text" formControlName="phones" autocomplete="tel" /></label>
+        <label>Correo <input type="email" formControlName="email" autocomplete="email" /></label>
+      </div>
+      <div class="row">
+        <button type="submit" class="primary" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar' }}</button>
+      </div>
+    </form>
+  </div>
+}

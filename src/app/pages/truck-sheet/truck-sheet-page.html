@@ -1,0 +1,26 @@
+@if (truck(); as t) {
+  <app-page-header [title]="'Ficha de ' + t.licensePlate" [subtitle]="vehicle(t)">
+    <button type="button" (click)="back()">Volver a volquetas</button>
+  </app-page-header>
+
+  <section class="card summary">
+    <div><small>Cubo</small><strong>{{ t.bedCapacityM3 }} m³</strong></div>
+    <div><small>Kilometraje actual</small><strong>{{ t.currentKm === null ? '—' : t.currentKm.toLocaleString('es-CO') + ' km' }}</strong></div>
+    <div><small>Conductor</small><strong>{{ t.driverName ?? '—' }}</strong></div>
+    <div><small>Teléfono del conductor</small><strong>{{ t.driverPhone ?? '—' }}</strong></div>
+    <div><small>Propietario</small><strong>{{ t.owner ?? '—' }}</strong></div>
+    <div><small>Estado</small><span class="pill" [class.off]="!t.isActive">{{ t.isActive ? 'Activa' : 'Inactiva' }}</span></div>
+  </section>
+
+  <app-record-section [config]="documents" />
+  <app-record-section [config]="scheduled" />
+  <app-record-section [config]="works" />
+  <app-record-section [config]="tires" />
+  <app-record-section [config]="operation" />
+  <app-record-section [config]="incidents" />
+} @else if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+  <button type="button" (click)="back()">Volver a volquetas</button>
+} @else {
+  <p class="hint">Cargando…</p>
+}

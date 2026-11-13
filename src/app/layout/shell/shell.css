@@ -1,0 +1,23 @@
+.skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 30;
+  padding: 8px 14px;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: 9px;
+  text-decoration: none;
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.skip:focus-visible { transform: none; }
+
+.layout { display: grid; grid-template-columns: 76px minmax(0, 1fr); min-height: 100vh; }
+
+main { padding: 24px 28px 110px; min-width: 0; outline: none; }
+
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  main { padding: 18px 16px 90px; }
+}

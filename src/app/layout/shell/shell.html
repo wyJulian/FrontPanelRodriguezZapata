@@ -1,0 +1,15 @@
+<a class="skip" href="#contenido">Saltar al contenido</a>
+
+<div class="layout">
+  <app-sidebar [items]="items()" [userName]="auth.user()?.fullName ?? ''" [userRoles]="auth.user()?.roles ?? []" [showAlerts]="canSeeAlerts()" [alertCount]="alerts()?.total ?? 0" (search)="searchOpen.set(true)" (alerts)="openAlerts()" (logout)="auth.logout()" />
+
+  <main id="contenido" tabindex="-1">
+    <router-outlet />
+  </main>
+</div>
+
+<app-dialog-host />
+<app-toast-host />
+<app-session-warning />
+<app-alerts-panel [alerts]="alerts()" [loading]="alertsLoading()" [(open)]="alertsOpen" />
+<app-search-palette [(open)]="searchOpen" />

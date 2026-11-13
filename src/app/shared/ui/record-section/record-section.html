@@ -1,0 +1,74 @@
+<section class="card">
+  <div class="head">
+    <div>
+      <h2>{{ config().title }}</h2>
+      @if (config().subtitle) { <p class="hint">{{ config().subtitle }}</p> }
+    </div>
+    <button type="button" (click)="add()">Agregar</button>
+  </div>
+
+  @if (editingId() !== null) {
+    <form class="editor" [formGroup]="form()" (ngSubmit)="save()" novalidate>
+      <div class="grid">
+        @for (field of config().fields(); track field.key) {
+          <label [class.wide]="field.wide">{{ field.label }}
+            @switch (field.type ?? 'text') {
+              @case ('select') {
+                <select [formControlName]="field.key">
+                  <option value="">Sin definir</option>
+                  @for (option of field.options; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
+                </select>
+              }
+              @case ('textarea') { <textarea rows="3" [formControlName]="field.key"></textarea> }
+              @default {
+                <input [type]="field.type ?? 'text'" [attr.step]="field.step ?? null" [formControlName]="field.key" [attr.list]="field.suggestions ? 'list-' + field.key : null" autocomplete="off" />
+                @if (field.suggestions) {
+                  <datalist [id]="'list-' + field.key">
+                    @for (suggestion of field.suggestions; track suggestion) { <option [value]="suggestion"></option> }
+                  </datalist>
+                }
+              }
+            }
+          </label>
+        }
+      </div>
+      <div class="row">
+        <button type="submit" class="primary">Guardar</button>
+        <button type="button" (click)="cancel()">Cancelar</button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <p class="hint">Cargando…</p>
+  } @else if (sorted().length === 0) {
+    <p class="hint">{{ config().emptyText }}</p>
+  } @else {
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            @for (column of config().columns; track column.label) { <th [class.num]="column.num">{{ column.label }}</th> }
+            @if (config().badge) { <th>Estado</th> }
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of sorted(); track row.id) {
+            <tr [appRowSelect]="row.id === editingId()" (rowSelect)="onRowClick(row)">
+              @for (column of config().columns; track column.label) { <td [class.num]="column.num">{{ column.value(row) }}</td> }
+              @if (config().badge; as badge) {
+                <td>
+                  @if (badge(row); as b) { <span class="pill" [class.bad]="b.tone === 'bad'" [class.warn]="b.tone === 'warn'" [class.off]="b.tone === 'off'">{{ b.label }}</span> }
+                </td>
+              }
+              <td class="actions">
+                <app-confirm-button label="Eliminar" (confirmed)="remove(row)" />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

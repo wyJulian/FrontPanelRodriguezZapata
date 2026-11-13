@@ -1,0 +1,4 @@
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.summary div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.summary small { font-size: 12px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: var(--muted); }
+.summary strong { font-size: 16px; overflow-wrap: anywhere; }

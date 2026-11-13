@@ -1,0 +1,89 @@
+<app-page-header title="Roles y permisos" subtitle="Cada rol define las páginas que puede abrir una cuenta. Una cuenta con varios roles ve la suma de sus páginas. El administrador tiene acceso a todo y no se modifica.">
+  @if (selected()) { <button type="button" (click)="newRole()">Nuevo rol</button> }
+</app-page-header>
+
+<form class="card" [formGroup]="form" (ngSubmit)="saveName()" novalidate>
+  <h2>{{ selected()?.isSystem ? 'Rol del sistema' : editable() ? 'Editar rol' : 'Nuevo rol' }}</h2>
+  @if (selected(); as role) {
+    <p class="hint" role="status">
+      @if (role.isSystem) {
+        «{{ role.name }}» es un rol del sistema: no se puede renombrar ni eliminar.
+      } @else {
+        Estás editando <strong>{{ role.name }}</strong>. Haz clic en otra fila para cambiar de rol o pulsa «Nuevo rol» para crear uno.
+      }
+    </p>
+  }
+  <label class="namefield">Nombre del rol * <input type="text" formControlName="name" maxlength="100" autocomplete="off" /></label>
+  @if (!selected()?.isSystem) {
+    <div class="row">
+      <button type="submit" class="primary">{{ editable() ? 'Guardar cambios' : 'Crear rol' }}</button>
+      @if (editable()) { <button type="button" (click)="newRole()">Cancelar</button> }
+    </div>
+  }
+</form>
+
+<div class="layout">
+  <section class="card">
+    <h2>Roles</h2>
+    @if (loading()) {
+      <p class="hint">Cargando…</p>
+    } @else if (roles().length === 0) {
+      <p class="hint">Todavía no hay roles.</p>
+    } @else {
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Rol</th><th class="num">Cuentas</th><th class="num">Páginas</th><th></th></tr></thead>
+          <tbody>
+            @for (role of roles(); track role.id) {
+              <tr [appRowSelect]="role.id === selectedId()" (rowSelect)="onRowClick(role)">
+                <td><strong>{{ role.name }}</strong>@if (role.isSystem) { <span class="pill">Sistema</span> }</td>
+                <td class="num">{{ role.userCount }}</td>
+                <td class="num">{{ role.isSystem ? 'Todas' : role.pageIds.length }}</td>
+                <td class="actions">
+                  @if (!role.isSystem) {
+                    <app-confirm-button label="Eliminar" message="Se eliminará el rol y sus permisos. Si tiene cuentas asignadas no se podrá eliminar." (confirmed)="remove(role)" />
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section class="card">
+    @if (selected(); as role) {
+      <h2>Páginas de «{{ role.name }}»</h2>
+      @if (role.isSystem) {
+        <p class="hint">Este rol tiene acceso a todas las páginas, también a las que se agreguen después. No se puede cambiar.</p>
+      } @else {
+        <p class="hint">Marca las páginas que podrá abrir este rol. La API también lo exige: sin la página, la cuenta no puede modificar los datos de esa pantalla.</p>
+      }
+      @if (pages().length === 0) {
+        <p class="hint">No hay páginas registradas. Créalas en «Páginas».</p>
+      } @else {
+        <ul class="pages">
+          @for (page of pages(); track page.id) {
+            <li>
+              <label>
+                <input type="checkbox" [checked]="role.isSystem || draft().includes(page.id)" [disabled]="role.isSystem" (change)="toggle(page.id)" />
+                <span><strong>{{ page.name }}</strong> <small class="hint">/{{ page.route }}</small></span>
+              </label>
+            </li>
+          }
+        </ul>
+      }
+      @if (!role.isSystem) {
+        <div class="row">
+          <button type="button" class="primary" [disabled]="!dirty() || saving()" (click)="saveAccess()">{{ saving() ? 'Guardando…' : 'Guardar permisos' }}</button>
+          <button type="button" (click)="setAll(true)">Marcar todas</button>
+          <button type="button" (click)="setAll(false)">Quitar todas</button>
+        </div>
+      }
+    } @else {
+      <h2>Páginas del rol</h2>
+      <p class="hint">Elige un rol de la lista para ver y cambiar las páginas que puede abrir.</p>
+    }
+  </section>
+</div>

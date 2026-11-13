@@ -1,0 +1,66 @@
+<app-page-header title="Volquetas" subtitle="Ficha de cada volqueta y su conductor. Una volqueta con movimientos no se elimina: se marca como inactiva.">
+  <button type="button" class="primary" (click)="newTruck()">Nueva volqueta</button>
+</app-page-header>
+
+@if (editingId() !== null) {
+  <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2>{{ editingId() ? 'Editar volqueta' : 'Nueva volqueta' }}</h2>
+    @for (section of sections; track section.title) {
+      <fieldset>
+        <legend>{{ section.title }}</legend>
+        <div class="grid">
+          @for (field of section.fields; track field.key) {
+            <label>{{ field.label }}
+              @if (field.type === 'select') {
+                <select [formControlName]="field.key">
+                  <option value="">Sin definir</option>
+                  @for (option of field.options; track option) { <option [value]="option">{{ option }}</option> }
+                </select>
+              } @else {
+                <input [type]="field.type ?? 'text'" [attr.step]="field.step ?? null" [formControlName]="field.key" />
+              }
+            </label>
+          }
+        </div>
+      </fieldset>
+    }
+    <label class="check"><input type="checkbox" [formControl]="active" /> Volqueta activa</label>
+    <div class="row">
+      <button type="submit" class="primary">Guardar</button>
+      <button type="button" (click)="cancel()">Cancelar</button>
+    </div>
+  </form>
+}
+
+<section class="card">
+  <h2>Lista de volquetas</h2>
+  @if (loading()) {
+    <p class="hint">Cargando…</p>
+  } @else if (trucks().length === 0) {
+    <p class="hint">Todavía no hay volquetas.</p>
+  } @else {
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Placa</th><th class="num">Cubo m³</th><th>Vehículo</th><th>Conductor</th><th class="num">Km</th><th>Estado</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (truck of trucks(); track truck.id) {
+            <tr [appRowSelect]="truck.id === editingId()" (rowSelect)="onRowClick(truck)">
+              <td><span class="plate">{{ truck.licensePlate }}</span></td>
+              <td class="num">{{ truck.bedCapacityM3 | number: '1.0-2' }}</td>
+              <td>{{ vehicle(truck) }}</td>
+              <td>{{ truck.driverName ?? '—' }}</td>
+              <td class="num">{{ truck.currentKm === null ? '—' : (truck.currentKm | number: '1.0-0') }}</td>
+              <td><span class="pill" [class.off]="!truck.isActive">{{ truck.isActive ? 'Activa' : 'Inactiva' }}</span></td>
+              <td class="actions">
+                <button type="button" (click)="openSheet(truck)">Ficha</button>
+                <app-confirm-button label="Eliminar" (confirmed)="remove(truck)" />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

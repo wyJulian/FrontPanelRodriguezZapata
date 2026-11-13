@@ -1,0 +1,135 @@
+<app-page-header [title]="greeting() + ', ' + (auth.user()?.fullName ?? '')" subtitle="Resumen del mes, la cartera, lo que debes y lo que necesita tu atención.">
+  <label class="monthpick">Mes <input type="month" [value]="month()" (change)="setMonth($any($event.target).value)" /></label>
+</app-page-header>
+
+@if (data(); as d) {
+  <div class="grid kpis">
+    <div class="card kpi">
+      <span class="label">Ingresos de {{ monthTitle() }}</span>
+      <strong class="val">{{ d.income | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+      <span class="hint" [class]="tone(d.income, d.previousIncome)">{{ change(d.income, d.previousIncome) }}</span>
+    </div>
+    <div class="card kpi">
+      <span class="label">Gastos</span>
+      <strong class="val">{{ d.expense | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+      <span class="hint" [class]="tone(d.expense, d.previousExpense, true)">{{ change(d.expense, d.previousExpense) }}</span>
+    </div>
+    <div class="card kpi">
+      <span class="label">Utilidad</span>
+      <strong class="val" [class.neg]="d.profit < 0">{{ d.profit | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+      <span class="hint" [class]="tone(d.profit, d.previousProfit)">{{ change(d.profit, d.previousProfit) }}</span>
+    </div>
+    <div class="card kpi">
+      <span class="label">Viajes</span>
+      <strong class="val">{{ d.tripCount }}</strong>
+      <span class="hint">en el mes</span>
+    </div>
+    <a class="card kpi link" routerLink="/cartera">
+      <span class="label">Por cobrar</span>
+      <strong class="val">{{ d.receivableTotal | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+      <span class="hint">{{ d.receivableInvoiceCount }} factura{{ d.receivableInvoiceCount === 1 ? '' : 's' }}@if (d.overdueInvoiceCount) { · <b class="warn">{{ d.overdueInvoiceCount }} vencida{{ d.overdueInvoiceCount === 1 ? '' : 's' }}</b> }</span>
+    </a>
+    <a class="card kpi link" routerLink="/por-pagar">
+      <span class="label">Por pagar</span>
+      <strong class="val">{{ d.payableTotal | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+      <span class="hint">{{ d.payableCount }} cuenta{{ d.payableCount === 1 ? '' : 's' }} sin pagar</span>
+    </a>
+  </div>
+
+  <div class="cols">
+    <section class="card">
+      <h2>Últimos 6 meses</h2>
+      <app-bar-chart [groups]="groups()" [series]="series" />
+    </section>
+
+    <section class="card">
+      <h2>Mejores clientes de {{ d.year }}</h2>
+      @if (d.topClients.length === 0) {
+        <p class="hint">Todavía no hay viajes este año.</p>
+      } @else {
+        <ol class="ranking">
+          @for (client of d.topClients; track client.clientId) {
+            <li><span>{{ client.name }}</span><strong>{{ client.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></li>
+          }
+        </ol>
+      }
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Volquetas en {{ monthTitle() }}</h2>
+    @if (d.trucks.length === 0) {
+      <p class="hint">No hay volquetas activas.</p>
+    } @else {
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Placa</th><th class="num">Ingresos</th><th class="num">Gastos</th><th class="num">Utilidad</th></tr></thead>
+          <tbody>
+            @for (truck of d.trucks; track truck.truckId) {
+              <tr>
+                <td><a [routerLink]="['/volquetas', truck.truckId]">{{ truck.licensePlate }}</a></td>
+                <td class="num">{{ truck.income | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+                <td class="num">{{ truck.expense | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+                <td class="num" [class.neg]="truck.profit < 0"><strong>{{ truck.profit | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}
+
+@if (alerts(); as a) {
+  <section class="card">
+    <h2>Alertas <span class="pill" [class.off]="a.total === 0">{{ a.total }}</span></h2>
+    @if (a.total === 0) {
+      <p class="hint">Todo al día: no hay facturas vencidas, cuentas por vencer, documentos por renovar ni mantenimientos próximos.</p>
+    } @else {
+      <div class="alerts">
+        @if (a.invoices.length) {
+          <div>
+            <h3>Facturas vencidas</h3>
+            <ul>
+              @for (item of a.invoices.slice(0, maxAlerts); track item.invoiceId) {
+                <li><a routerLink="/cartera">{{ item.number }} · {{ item.clientName }}</a><span class="hint">{{ item.balance | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} · {{ overdueLabel(item.daysOverdue) }}</span></li>
+              }
+            </ul>
+          </div>
+        }
+        @if (a.payables.length) {
+          <div>
+            <h3>Cuentas por pagar</h3>
+            <ul>
+              @for (item of a.payables.slice(0, maxAlerts); track item.accountPayableId) {
+                <li><a routerLink="/por-pagar">{{ item.supplier }}</a><span class="hint">{{ item.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} · {{ dueLabel(item.daysToDue) }}</span></li>
+              }
+            </ul>
+          </div>
+        }
+        @if (a.documents.length) {
+          <div>
+            <h3>Documentos</h3>
+            <ul>
+              @for (item of a.documents.slice(0, maxAlerts); track item.documentExpirationId) {
+                <li><a [routerLink]="['/volquetas', item.truckId]">{{ item.licensePlate }} · {{ item.document }}</a><span class="hint">{{ item.expirationDate | date: 'dd/MM/yyyy' }} · {{ dueLabel(item.daysToExpire) }}</span></li>
+              }
+            </ul>
+          </div>
+        }
+        @if (a.maintenance.length) {
+          <div>
+            <h3>Mantenimiento</h3>
+            <ul>
+              @for (item of a.maintenance.slice(0, maxAlerts); track $index) {
+                <li><a [routerLink]="['/volquetas', item.truckId]">{{ item.licensePlate }} · {{ item.title }}</a><span class="hint">{{ maintenanceLabel(item) }}</span></li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+    }
+  </section>
+}
+
+@if (loading() && !data()) { <p class="hint">Cargando…</p> }

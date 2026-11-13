@@ -1,0 +1,23 @@
+<dialog #box role="alertdialog" aria-labelledby="session-warning-title" aria-describedby="session-warning-text" (cancel)="cancel($event)">
+  @if (open()) {
+    <div class="body">
+      <h2 id="session-warning-title">{{ atLimit() ? 'Tu sesión está por terminar' : 'Tu sesión está por cerrarse' }}</h2>
+      <p id="session-warning-text">
+        @if (atLimit()) {
+          Tu sesión terminará a las <strong>{{ auth.expiresAtMs() | date: 'HH:mm' }}</strong> por el límite de duración. Guarda tu trabajo y vuelve a entrar.
+        } @else {
+          Se cerrará por inactividad en <strong class="count">{{ countdown() }}</strong>. Guarda tu trabajo o pulsa «Seguir conectado».
+        }
+      </p>
+      <div class="row">
+        <button type="button" (click)="auth.logout()">Cerrar sesión</button>
+        @if (atLimit()) {
+          <button type="button" class="primary" (click)="dismiss()">Entendido</button>
+        } @else {
+          <button type="button" class="primary" (click)="extend()">Seguir conectado</button>
+        }
+      </div>
+    </div>
+  }
+  <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
+</dialog>

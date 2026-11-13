@@ -1,0 +1,405 @@
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  inject,
+  Injector,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
+import { todayIso } from '../../core/date';
+import { errorMessage } from '../../core/http/error-message';
+import { fileNameFrom, saveBlob, showInNewTab } from '../../core/http/file';
+import {
+  BillingStatement,
+  ComposeInput,
+  PortfolioInvoice,
+  RecomposeInput,
+} from '../../entities/billing/billing';
+import { Client } from '../../entities/client/client';
+import { MATERIALS, TRIP_TYPE_LABELS, Trip, TripType } from '../../entities/trip/trip';
+import { Truck } from '../../entities/truck/truck';
+import { Worksite, WorksitePrice } from '../../entities/worksite/worksite';
+import { BillingStatementApi, PortfolioApi } from '../../services/billing.api';
+import { ClientApi } from '../../services/client.api';
+import { PdfApi } from '../../services/pdf.api';
+import { PdfAttachment } from '../../shared/ui/pdf-attachment/pdf-attachment';
+import { TripApi } from '../../services/trip.api';
+import { TruckApi } from '../../services/truck.api';
+import { WorksiteApi, WorksitePriceApi } from '../../services/worksite.api';
+import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
+import { PageHeader } from '../../shared/ui/page-header/page-header';
+import { ToastService } from '../../core/notification/toast.service';
+
+const normalize = (text: string): string =>
+  text.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+const orNull = (value: string): string | null => value.trim() || null;
+
+const cents = (volume: number, price: number): number =>
+  Math.round((Math.round(Number(volume) * 100) * Math.round(Number(price) * 100)) / 10000);
+
+@Component({
+  selector: 'app-billing-statements-page',
+  imports: [
+    ReactiveFormsModule,
+    CurrencyPipe,
+    DatePipe,
+    DecimalPipe,
+    PageHeader,
+    ConfirmButton,
+    PdfAttachment,
+  ],
+  templateUrl: './billing-statements-page.html',
+  styleUrl: './billing-statements-page.css',
+})
+export class BillingStatementsPage implements OnInit {
+  private readonly toast = inject(ToastService);
+  private readonly injector = inject(Injector);
+  private readonly fb = inject(FormBuilder);
+  private readonly statementApi = inject(BillingStatementApi);
+  private readonly tripApi = inject(TripApi);
+  private readonly truckApi = inject(TruckApi);
+  private readonly clientApi = inject(ClientApi);
+  private readonly worksiteApi = inject(WorksiteApi);
+  private readonly priceApi = inject(WorksitePriceApi);
+  private readonly portfolioApi = inject(PortfolioApi);
+  private readonly pdfApi = inject(PdfApi);
+
+  protected readonly typeLabels = TRIP_TYPE_LABELS;
+  protected readonly types = Object.keys(TRIP_TYPE_LABELS) as TripType[];
+  protected readonly materials = MATERIALS;
+
+  protected readonly statements = signal<BillingStatement[]>([]);
+  protected readonly trips = signal<Trip[]>([]);
+  protected readonly trucks = signal<Truck[]>([]);
+  protected readonly clients = signal<Client[]>([]);
+  protected readonly worksites = signal<Worksite[]>([]);
+  protected readonly prices = signal<WorksitePrice[]>([]);
+  protected readonly invoices = signal<PortfolioInvoice[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly pdfBusyId = signal<number | null>(null);
+  protected readonly composing = signal(false);
+  protected readonly editing = signal<BillingStatement | null>(null);
+  protected readonly selectedClient = signal(0);
+  protected readonly clientFilter = signal(0);
+
+  protected readonly form = this.fb.nonNullable.group({
+    clientId: [0, Validators.min(1)],
+    date: [todayIso(), Validators.required],
+    fromDate: [''],
+    toDate: [''],
+    rows: this.fb.array([this.newRow()]),
+  });
+
+  protected get rows(): FormArray {
+    return this.form.controls.rows;
+  }
+
+  protected readonly clientNames = computed(
+    () => new Map(this.clients().map((c) => [c.id, c.name])),
+  );
+  protected readonly clientWorksites = computed(() =>
+    this.worksites().filter((w) => w.clientId === this.selectedClient()),
+  );
+
+  protected readonly list = computed(() => {
+    const byStatement = new Map<number, { count: number; total: number }>();
+    for (const trip of this.trips()) {
+      if (trip.billingStatementId === null) continue;
+      const current = byStatement.get(trip.billingStatementId) ?? { count: 0, total: 0 };
+      byStatement.set(trip.billingStatementId, {
+        count: current.count + 1,
+        total: current.total + trip.total,
+      });
+    }
+    const invoiceById = new Map(this.invoices().map((i) => [i.id, i]));
+    return this.statements()
+      .filter((s) => !this.clientFilter() || s.clientId === this.clientFilter())
+      .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
+      .map((s) => {
+        const invoice = s.invoiceId ? invoiceById.get(s.invoiceId) : undefined;
+        const state = !s.invoiceId
+          ? 'Sin facturar'
+          : invoice?.state === 'paid'
+            ? 'Pagada'
+            : invoice && invoice.paidAmount > 0
+              ? 'Abonada'
+              : 'Facturada';
+        return {
+          statement: s,
+          count: byStatement.get(s.id)?.count ?? 0,
+          total: byStatement.get(s.id)?.total ?? 0,
+          state,
+          invoice: invoice?.number ?? null,
+        };
+      });
+  });
+
+  ngOnInit(): void {
+    void this.init();
+  }
+
+  private newRow(previous?: Record<string, unknown>) {
+    return this.fb.nonNullable.group({
+      id: [(previous?.['id'] as number) ?? 0],
+      date: [(previous?.['date'] as string) ?? todayIso(), Validators.required],
+      truckId: [(previous?.['truckId'] as number) ?? 0, Validators.min(1)],
+      worksiteId: [(previous?.['worksiteId'] as number) ?? 0],
+      type: [(previous?.['type'] as TripType) ?? ('material' as TripType)],
+      material: [(previous?.['material'] as string) ?? '', Validators.required],
+      receiptNumber: [(previous?.['receiptNumber'] as string | null) ?? ''],
+      dispatchNote: [(previous?.['dispatchNote'] as string | null) ?? ''],
+      volumeM3: [(previous?.['volumeM3'] as number) ?? 0, Validators.min(0.01)],
+      pricePerM3: [(previous?.['pricePerM3'] as number) ?? 0, Validators.min(0.01)],
+    });
+  }
+
+  private async init(): Promise<void> {
+    try {
+      const [trucks, clients, worksites, prices] = await Promise.all([
+        firstValueFrom(this.truckApi.getAll()),
+        firstValueFrom(this.clientApi.getAll()),
+        firstValueFrom(this.worksiteApi.getAll()),
+        firstValueFrom(this.priceApi.getAll()),
+      ]);
+      this.trucks.set(trucks);
+      this.clients.set(clients);
+      this.worksites.set(worksites);
+      this.prices.set(prices);
+    } catch (err) {
+      this.toast.error(errorMessage(err));
+    }
+    await this.load();
+  }
+
+  private async load(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const [statements, trips, portfolio] = await Promise.all([
+        firstValueFrom(this.statementApi.getAll()),
+        firstValueFrom(this.tripApi.getAll()),
+        firstValueFrom(this.portfolioApi.get()),
+      ]);
+      this.statements.set(statements);
+      this.trips.set(trips);
+      this.invoices.set(portfolio.invoices);
+    } catch (err) {
+      this.toast.error(errorMessage(err));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  protected startCompose(): void {
+    this.editing.set(null);
+    this.form.controls.clientId.enable();
+    this.selectedClient.set(this.clientFilter());
+    this.form.reset({ clientId: this.clientFilter(), date: todayIso(), fromDate: '', toDate: '' });
+    this.rows.clear();
+    this.rows.push(this.newRow());
+    this.composing.set(true);
+    this.focusForm();
+  }
+
+  protected startEdit(statement: BillingStatement): void {
+    this.editing.set(statement);
+    this.selectedClient.set(statement.clientId);
+    this.form.controls.clientId.enable();
+    this.form.reset({
+      clientId: statement.clientId,
+      date: statement.date,
+      fromDate: statement.fromDate ?? '',
+      toDate: statement.toDate ?? '',
+    });
+    this.form.controls.clientId.disable();
+    this.rows.clear();
+    const own = this.trips()
+      .filter((t) => t.billingStatementId === statement.id)
+      .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+    for (const trip of own)
+      this.rows.push(this.newRow({ ...trip, worksiteId: trip.worksiteId ?? 0 }));
+    this.composing.set(true);
+    this.focusForm();
+  }
+
+  protected cancelForm(): void {
+    this.composing.set(false);
+    this.editing.set(null);
+  }
+
+  private focusForm(): void {
+    afterNextRender(
+      () => {
+        const title = document.getElementById('relation-title');
+        title?.scrollIntoView();
+        title?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  protected addRow(): void {
+    const last = this.rows.length ? this.rows.at(this.rows.length - 1).getRawValue() : undefined;
+    const next = this.newRow(last);
+    next.patchValue({ id: 0, receiptNumber: '', dispatchNote: '' });
+    this.rows.push(next);
+  }
+
+  protected removeRow(index: number): void {
+    this.rows.removeAt(index);
+  }
+
+  protected changeClient(): void {
+    this.selectedClient.set(Number(this.form.getRawValue().clientId));
+    for (const row of this.rows.controls) row.patchValue({ worksiteId: 0 });
+  }
+
+  protected changeTruck(index: number): void {
+    const row = this.rows.at(index);
+    const truck = this.trucks().find((t) => t.id === Number(row.value.truckId));
+    if (truck) row.patchValue({ volumeM3: truck.bedCapacityM3 });
+  }
+
+  protected listPrice(index: number): number | undefined {
+    const { worksiteId, material } = this.rows.at(index).getRawValue();
+    return this.prices().find(
+      (p) => p.worksiteId === Number(worksiteId) && normalize(p.material) === normalize(material),
+    )?.pricePerM3;
+  }
+
+  protected applyListPrice(index: number): void {
+    const price = this.listPrice(index);
+    if (price !== undefined) this.rows.at(index).patchValue({ pricePerM3: price });
+  }
+
+  protected rowTotal(index: number): number {
+    const { volumeM3, pricePerM3 } = this.rows.at(index).getRawValue();
+    return cents(volumeM3, pricePerM3);
+  }
+
+  protected grandTotal(): number {
+    return this.rows.controls.reduce((sum, _row, i) => sum + this.rowTotal(i), 0);
+  }
+
+  protected async save(): Promise<void> {
+    if (this.form.controls.clientId.invalid || this.form.controls.date.invalid)
+      return this.toast.error('Elige el cliente y la fecha de la relación.');
+    if (this.rows.length === 0) return this.toast.error('Agrega al menos un viaje.');
+    if (this.rows.invalid)
+      return this.toast.error('Cada fila necesita fecha, volqueta, material, volumen y precio.');
+
+    const v = this.form.getRawValue();
+    const editing = this.editing();
+    const input: ComposeInput & RecomposeInput = {
+      clientId: Number(v.clientId),
+      date: v.date,
+      fromDate: orNull(v.fromDate),
+      toDate: orNull(v.toDate),
+      trips: this.rows.controls.map((row, i) => {
+        const r = row.getRawValue();
+        const listPrice = this.listPrice(i);
+        return {
+          id: Number(r.id) || undefined,
+          date: r.date,
+          truckId: Number(r.truckId),
+          worksiteId: Number(r.worksiteId) || null,
+          type: r.type,
+          receiptNumber: orNull(r.receiptNumber),
+          dispatchNote: orNull(r.dispatchNote),
+          material: r.material.trim(),
+          volumeM3: Number(r.volumeM3),
+          pricePerM3: Number(r.pricePerM3),
+          isManualPrice:
+            listPrice === undefined || Math.abs(listPrice - Number(r.pricePerM3)) > 0.0001,
+        };
+      }),
+    };
+
+    this.saving.set(true);
+    try {
+      const saved = await firstValueFrom(
+        editing ? this.statementApi.recompose(editing.id, input) : this.statementApi.compose(input),
+      );
+      this.cancelForm();
+      this.toast.success(
+        `Relación n.º ${saved.number} ${editing ? 'actualizada' : 'guardada'} con ${input.trips.length} viaje${input.trips.length === 1 ? '' : 's'}.`,
+      );
+      await this.load();
+    } catch (err) {
+      this.toast.error(errorMessage(err));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  protected async exportExcel(statement: BillingStatement): Promise<void> {
+    try {
+      const response = await firstValueFrom(this.statementApi.excel(statement.id));
+      saveBlob(
+        response.body!,
+        fileNameFrom(
+          response.headers.get('Content-Disposition'),
+          `Relacion_${statement.number}.xlsx`,
+        ),
+      );
+      this.toast.success(`Excel de la relación n.º ${statement.number} descargado.`);
+    } catch {
+      this.toast.error('No se pudo generar el Excel. Intenta de nuevo.');
+    }
+  }
+
+  protected async attachPdf(statement: BillingStatement, file: File): Promise<void> {
+    this.pdfBusyId.set(statement.id);
+    try {
+      await firstValueFrom(this.pdfApi.upload('BillingStatementPdf', statement.id, file));
+      this.toast.success(`PDF guardado en la relación n.º ${statement.number}.`);
+      await this.load();
+    } catch (err) {
+      this.toast.error(errorMessage(err));
+    } finally {
+      this.pdfBusyId.set(null);
+    }
+  }
+
+  protected async viewPdf(statement: BillingStatement): Promise<void> {
+    try {
+      await showInNewTab(() =>
+        firstValueFrom(this.pdfApi.view('BillingStatementPdf', statement.id)),
+      );
+    } catch (err) {
+      this.toast.error(
+        err instanceof Error && err.message === 'blocked'
+          ? 'El navegador bloqueó la pestaña. Permite las ventanas emergentes de este sitio.'
+          : 'No se encontró el PDF en el servidor.',
+      );
+    }
+  }
+
+  protected async removePdf(statement: BillingStatement): Promise<void> {
+    this.pdfBusyId.set(statement.id);
+    try {
+      await firstValueFrom(this.pdfApi.remove('BillingStatementPdf', statement.id));
+      this.toast.success(`PDF quitado de la relación n.º ${statement.number}.`);
+      await this.load();
+    } catch (err) {
+      this.toast.error(errorMessage(err));
+    } finally {
+      this.pdfBusyId.set(null);
+    }
+  }
+
+  protected async remove(statement: BillingStatement): Promise<void> {
+    try {
+      await firstValueFrom(this.statementApi.delete(statement.id));
+      this.toast.success('Relación eliminada junto con sus viajes.');
+      await this.load();
+    } catch (err) {
+      this.toast.error(errorMessage(err));
+    }
+  }
+}

@@ -1,0 +1,33 @@
+<app-page-header title="Mi cuenta" subtitle="Tus datos y tu contraseña" />
+
+<section class="card">
+  <h2>Tus datos</h2>
+  @if (auth.user(); as user) {
+    <p><strong>{{ user.fullName }}</strong> · {{ user.email }} · {{ user.roles.join(', ') }}</p>
+    <p class="hint">Teléfono: {{ user.phoneNumber || 'sin registrar' }}</p>
+  }
+  <div class="row">
+    <button type="button" (click)="auth.logout()">Cerrar sesión</button>
+    <button type="button" class="danger" (click)="logoutEverywhere()">
+      {{ armed() ? 'Clic otra vez para cerrar en todos' : 'Cerrar sesión en todos los equipos' }}
+    </button>
+  </div>
+</section>
+
+<form class="card" [formGroup]="form" (ngSubmit)="changePassword()" novalidate>
+  <h2>Cambiar contraseña</h2>
+  <div class="grid">
+    <label>Contraseña actual
+      <input type="password" formControlName="currentPassword" autocomplete="current-password" />
+    </label>
+    <label>Contraseña nueva
+      <input type="password" formControlName="newPassword" autocomplete="new-password" />
+    </label>
+    <label>Repite la nueva
+      <input type="password" formControlName="repeat" autocomplete="new-password" />
+    </label>
+  </div>
+  <p class="hint">Mínimo 8 caracteres. Las otras sesiones abiertas tendrán que volver a entrar.</p>
+
+  <button type="submit" class="primary" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Cambiar contraseña' }}</button>
+</form>

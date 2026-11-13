@@ -1,0 +1,15 @@
+.card h2 { margin-top: 0; }
+.pick { display: flex; flex-wrap: wrap; gap: 12px; }
+.pick label { min-width: 170px; }
+.kpis { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.kpi { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.kpi .label { font-size: 13px; font-weight: 500; color: var(--muted); }
+.kpi .val { font-family: var(--display); font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.neg { color: var(--bad); }
+.up { color: var(--good); }
+.tablewrap { margin-top: 14px; }
+tfoot td { font-weight: 700; border-top: 1px solid var(--glass-line); }
+.cats { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.catline { display: flex; justify-content: space-between; gap: 12px; }
+.track { height: 8px; margin: 4px 0; overflow: hidden; background: var(--glass-in); border-radius: 99px; }
+.fill { height: 100%; background: var(--accent); border-radius: 99px; }

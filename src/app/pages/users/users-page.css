@@ -1,0 +1,8 @@
+.card h2 { margin-top: 0; }
+.actions { white-space: nowrap; text-align: right; }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.fieldlabel { font-size: 13px; font-weight: 500; color: var(--muted); }
+.check { display: inline-flex; flex-direction: row; gap: 6px; align-items: center; margin-bottom: 14px; }
+.check input { width: auto; }
+.reset td { background: rgba(255, 255, 255, 0.03); }
+.reset label { display: inline-flex; flex-direction: column; gap: 6px; margin-right: 12px; vertical-align: bottom; }

@@ -1,0 +1,141 @@
+<app-page-header title="Relaciones" subtitle="Lista de viajes de un cliente que se le envía para facturar. Cada fila que guardas queda como un viaje de la relación.">
+  <button type="button" class="primary" (click)="startCompose()">Nueva relación</button>
+</app-page-header>
+
+@if (composing()) {
+  <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2 id="relation-title" tabindex="-1">{{ editing() ? 'Editar relación n.º ' + editing()!.number : 'Nueva relación' }}</h2>
+    <div class="grid">
+      <label>Cliente *
+        <select formControlName="clientId" (change)="changeClient()">
+          <option [ngValue]="0">Elige un cliente…</option>
+          @for (client of clients(); track client.id) { <option [ngValue]="client.id">{{ client.name }}</option> }
+        </select>
+      </label>
+      <label>Fecha de la relación * <input type="date" formControlName="date" /></label>
+      <label>Desde <input type="date" formControlName="fromDate" /></label>
+      <label>Hasta <input type="date" formControlName="toDate" /></label>
+    </div>
+    @if (editing()) {
+      <p class="hint">El cliente y el número no se pueden cambiar. Las filas que quites se borran como viajes al guardar los cambios.</p>
+    } @else {
+      <p class="hint">El número de la relación es el siguiente consecutivo del cliente y lo asigna el sistema al guardar.</p>
+    }
+
+    <div class="tablewrap">
+      <table class="rows" formArrayName="rows">
+        <thead>
+          <tr><th>Fecha</th><th>Volqueta</th><th>Obra</th><th>Tipo</th><th>Material</th><th>Recibo</th><th>Remisión</th><th class="num">m³</th><th class="num">Precio m³</th><th class="num">Total</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (row of rows.controls; track row; let i = $index) {
+            <tr [formGroupName]="i">
+              <td><input type="date" formControlName="date" /></td>
+              <td>
+                <select formControlName="truckId" (change)="changeTruck(i)">
+                  <option [ngValue]="0">—</option>
+                  @for (truck of trucks(); track truck.id) {
+                    @if (truck.isActive) { <option [ngValue]="truck.id">{{ truck.licensePlate }}</option> }
+                  }
+                </select>
+              </td>
+              <td>
+                <select formControlName="worksiteId" (change)="applyListPrice(i)">
+                  <option [ngValue]="0">Sin obra</option>
+                  @for (worksite of clientWorksites(); track worksite.id) { <option [ngValue]="worksite.id">{{ worksite.name }}</option> }
+                </select>
+              </td>
+              <td>
+                <select formControlName="type">
+                  @for (type of types; track type) { <option [value]="type">{{ typeLabels[type] }}</option> }
+                </select>
+              </td>
+              <td>
+                <input type="text" formControlName="material" list="statement-materials" (change)="applyListPrice(i)" autocomplete="off" />
+              </td>
+              <td><input type="text" formControlName="receiptNumber" class="short" /></td>
+              <td><input type="text" formControlName="dispatchNote" class="short" /></td>
+              <td><input type="number" step="0.01" formControlName="volumeM3" class="short" /></td>
+              <td><input type="number" step="any" formControlName="pricePerM3" class="short" /></td>
+              <td class="num">{{ rowTotal(i) | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+              <td class="actions"><button type="button" (click)="removeRow(i)" [disabled]="rows.length === 1">Quitar</button></td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr><td colspan="9">{{ rows.length }} fila{{ rows.length === 1 ? '' : 's' }}</td><td class="num">{{ grandTotal() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td><td></td></tr>
+        </tfoot>
+      </table>
+    </div>
+    <datalist id="statement-materials">
+      @for (material of materials; track material) { <option [value]="material"></option> }
+    </datalist>
+
+    <div class="row">
+      <button type="button" (click)="addRow()">Agregar fila</button>
+      <button type="submit" class="primary" [disabled]="saving()">{{ saving() ? 'Guardando…' : editing() ? 'Guardar cambios' : 'Guardar relación' }}</button>
+      <button type="button" (click)="cancelForm()">Cancelar</button>
+    </div>
+  </form>
+}
+
+<section class="card">
+  <div class="listhead">
+    <h2>Relaciones</h2>
+    <div class="filters">
+      <label>Cliente
+        <select (change)="clientFilter.set(+$any($event.target).value)">
+          <option value="0">Todos</option>
+          @for (client of clients(); track client.id) { <option [value]="client.id">{{ client.name }}</option> }
+        </select>
+      </label>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="hint">Cargando…</p>
+  } @else if (list().length === 0) {
+    <p class="hint">Todavía no hay relaciones.</p>
+  } @else {
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>N.º</th><th>Cliente</th><th>Fecha</th><th>Periodo</th><th class="num">Viajes</th><th class="num">Total</th><th>Estado</th><th>PDF</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (item of list(); track item.statement.id) {
+            <tr>
+              <td><strong>{{ item.statement.number }}</strong></td>
+              <td>{{ clientNames().get(item.statement.clientId) ?? '—' }}</td>
+              <td>{{ item.statement.date | date: 'dd/MM/yyyy' }}</td>
+              <td>@if (item.statement.fromDate && item.statement.toDate) { {{ item.statement.fromDate | date: 'dd/MM' }} – {{ item.statement.toDate | date: 'dd/MM/yyyy' }} } @else { — }</td>
+              <td class="num">{{ item.count | number }}</td>
+              <td class="num"><strong>{{ item.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></td>
+              <td><span class="pill" [class.off]="item.state === 'Sin facturar'">{{ item.state }}</span>@if (item.invoice) { <span class="hint"> · {{ item.invoice }}</span> }</td>
+              <td>
+                <app-pdf-attachment
+                  [hasPdf]="item.statement.hasPdf"
+                  [name]="item.statement.pdfName"
+                  [subject]="'la relación n.º ' + item.statement.number"
+                  [busy]="pdfBusyId() === item.statement.id"
+                  (picked)="attachPdf(item.statement, $event)"
+                  (view)="viewPdf(item.statement)"
+                  (remove)="removePdf(item.statement)"
+                />
+              </td>
+              <td class="actions">
+                <button type="button" (click)="exportExcel(item.statement)" [attr.aria-label]="'Descargar el Excel de la relación n.º ' + item.statement.number">Excel</button>
+                @if (item.statement.invoiceId) {
+                  <span class="hint">Quita la factura para borrarla</span>
+                } @else {
+                  <button type="button" (click)="startEdit(item.statement)" [attr.aria-label]="'Editar la relación n.º ' + item.statement.number">Editar</button>
+                  <app-confirm-button label="Eliminar" message="Se borrará la relación y también todos sus viajes. No se puede deshacer." (confirmed)="remove(item.statement)" />
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

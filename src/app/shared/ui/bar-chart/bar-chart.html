@@ -1,0 +1,15 @@
+<div class="legend">
+  @for (s of series(); track s.name) { <span><i [class]="s.tone"></i>{{ s.name }}</span> }
+</div>
+<div class="chart" role="img" aria-label="Gráfico de barras por mes">
+  @for (group of groups(); track group.label) {
+    <div class="group">
+      <div class="bars">
+        @for (value of group.values; track $index) {
+          <div class="bar" [class]="series()[$index].tone" [style.height.%]="height(value)" [title]="series()[$index].name + ': ' + (value | currency: 'COP' : 'symbol-narrow' : '1.0-0')"></div>
+        }
+      </div>
+      <span class="label">{{ group.label }}</span>
+    </div>
+  }
+</div>

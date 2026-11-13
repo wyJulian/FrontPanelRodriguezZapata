@@ -1,0 +1,67 @@
+<app-page-header title="Calendario" subtitle="Vencimientos de documentos de las volquetas, cobros de facturas (30 días después de emitidas) y pagos a proveedores.">
+  <div class="nav" role="group" aria-label="Cambiar de mes">
+    <button type="button" (click)="shift(-1)" aria-label="Mes anterior">‹</button>
+    <button type="button" (click)="goToday()">Hoy</button>
+    <button type="button" (click)="shift(1)" aria-label="Mes siguiente">›</button>
+  </div>
+</app-page-header>
+
+<section class="card">
+  <div class="tablewrap">
+    <table class="month" [attr.aria-busy]="loading()">
+      <caption>{{ title() }}</caption>
+      <thead>
+        <tr>@for (name of weekdays; track name) { <th scope="col">{{ name }}</th> }</tr>
+      </thead>
+      <tbody>
+        @for (week of weeks(); track $index) {
+          <tr>
+            @for (cell of week; track $index) {
+              @if (cell) {
+                <td [class.today]="cell.iso === today">
+                  <span class="day">{{ cell.day }}@if (cell.iso === today) { <span class="sr-only"> (hoy)</span> }</span>
+                  @if (cell.events.length > 0) {
+                    <ul class="events">
+                      @for (event of cell.events; track $index) {
+                        <li class="event" [attr.data-type]="event.type" [class.paid]="event.paid">
+                          <span class="kind">{{ typeLabels[event.type] }}@if (event.paid) { · pagado }</span>
+                          <span class="name">{{ event.title }}</span>
+                          @if (event.amount !== null) { <span class="amount">{{ event.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span> }
+                        </li>
+                      }
+                    </ul>
+                  }
+                </td>
+              } @else {
+                <td class="empty"></td>
+              }
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (!loading() && data()?.events?.length === 0) {
+    <p class="hint">No hay vencimientos en {{ title() }}.</p>
+  }
+</section>
+
+<section class="card">
+  <h2>Próximos 60 días</h2>
+  @if (loading()) {
+    <p class="hint">Cargando…</p>
+  } @else if ((data()?.upcoming ?? []).length === 0) {
+    <p class="hint">No hay vencimientos pendientes en los próximos 60 días.</p>
+  } @else {
+    <ul class="upcoming">
+      @for (item of data()!.upcoming; track $index) {
+        <li [attr.data-type]="item.type">
+          <span class="kind">{{ typeLabels[item.type] }}</span>
+          <span class="name">{{ item.title }}</span>
+          @if (item.amount !== null) { <span class="amount">{{ item.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span> }
+          <span class="when">{{ item.date | date: 'dd/MM/yyyy' }} · {{ daysLabel(item.daysLeft) }}</span>
+        </li>
+      }
+    </ul>
+  }
+</section>

@@ -1,0 +1,8 @@
+.actions { white-space: nowrap; text-align: right; }
+.listhead { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.listhead h2 { margin: 0; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; }
+.filters label { min-width: 150px; }
+.calc { margin: 0 0 14px; padding: 10px 12px; font-size: 15px; background: var(--glass-in); border: 1px solid var(--hair); border-radius: 10px; }
+.calc strong { font-family: var(--display); font-size: 22px; color: var(--accent); }
+tfoot td { font-weight: 700; border-top: 1px solid var(--glass-line); }

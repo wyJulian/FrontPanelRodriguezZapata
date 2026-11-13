@@ -1,0 +1,14 @@
+<dialog #box (cancel)="cancel($event)" (click)="backdrop($event)" aria-labelledby="dialog-title" aria-describedby="dialog-message">
+  @if (dialogs.current(); as dialog) {
+    <div class="body">
+      <h2 id="dialog-title">{{ dialog.title }}</h2>
+      <p id="dialog-message">{{ dialog.message }}</p>
+      <div class="row">
+        @if (dialog.kind === 'confirm') {
+          <button type="button" (click)="dialogs.close(false)">Cancelar</button>
+        }
+        <button type="button" class="primary" [class.danger]="dialog.danger" (click)="dialogs.close(true)">{{ dialog.confirmLabel }}</button>
+      </div>
+    </div>
+  }
+</dialog>

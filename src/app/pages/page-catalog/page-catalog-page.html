@@ -1,0 +1,47 @@
+<app-page-header title="Páginas" subtitle="Catálogo de las pantallas del sitio. Registrar una página aquí no crea la pantalla: el código y la ruta de Angular se hacen a mano con esta misma ruta.">
+  @if (editing()) { <button type="button" (click)="newPage()">Nueva página</button> }
+</app-page-header>
+
+<form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <h2>{{ editing() ? 'Editar página' : 'Nueva página' }}</h2>
+  @if (editing(); as page) {
+    <p class="hint" role="status">Estás editando <strong>{{ page.name }}</strong>. Haz clic en otra fila para cambiar de página o pulsa «Nueva página» para crear una. La ruta no se puede cambiar: el código y los permisos de la API la usan como llave.</p>
+  }
+  <div class="grid">
+    <label>Nombre * <input type="text" formControlName="name" maxlength="100" autocomplete="off" /></label>
+    <label>Ruta * <input type="text" formControlName="route" maxlength="100" autocomplete="off" placeholder="por-pagar" /></label>
+    <label class="wide">Descripción <input type="text" formControlName="description" maxlength="300" autocomplete="off" /></label>
+  </div>
+  <div class="row">
+    <button type="submit" class="primary">{{ editing() ? 'Guardar cambios' : 'Crear página' }}</button>
+    @if (editing()) { <button type="button" (click)="newPage()">Cancelar</button> }
+  </div>
+</form>
+
+<section class="card">
+  <h2>Catálogo</h2>
+  @if (loading()) {
+    <p class="hint">Cargando…</p>
+  } @else if (pages().length === 0) {
+    <p class="hint">Todavía no hay páginas registradas.</p>
+  } @else {
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Página</th><th>Ruta</th><th>Descripción</th><th>Roles con acceso</th><th></th></tr></thead>
+        <tbody>
+          @for (page of pages(); track page.id) {
+            <tr [appRowSelect]="page.id === selectedId()" (rowSelect)="onRowClick(page)">
+              <td><strong>{{ page.name }}</strong></td>
+              <td><code>/{{ page.route }}</code></td>
+              <td>{{ page.description ?? '—' }}</td>
+              <td>{{ rolesByPage().get(page.id)?.join(', ') }}</td>
+              <td class="actions">
+                <app-confirm-button label="Eliminar" message="Se quitará la página del catálogo. Si algún rol la tiene asignada no se podrá eliminar." (confirmed)="remove(page)" />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

@@ -1,0 +1,54 @@
+<dialog #box (close)="open.set(false)" (click)="backdrop($event)" aria-label="Buscar en el panel">
+  <div class="bar">
+    <input
+      #field
+      type="text"
+      role="combobox"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="Buscar clientes, obras, volquetas, viajes, facturas…"
+      aria-label="Buscar en el panel"
+      aria-autocomplete="list"
+      aria-controls="search-list"
+      [attr.aria-expanded]="entries().length > 0"
+      [attr.aria-activedescendant]="active() >= 0 ? 'search-option-' + active() : null"
+      [value]="query()"
+      (input)="onInput($any($event.target).value)"
+      (keydown)="onKey($event)"
+    />
+    <kbd aria-hidden="true">Esc</kbd>
+  </div>
+
+  <p class="sr-only" role="status" aria-live="polite">{{ status() }}</p>
+
+  <ul id="search-list" role="listbox" aria-label="Resultados de la búsqueda">
+    @for (group of visible(); track group.group) {
+      <li role="presentation">
+        <div class="group" role="group" [attr.aria-label]="label(group.group)">
+          <h3 aria-hidden="true">{{ label(group.group) }}<span> · {{ group.total }}</span></h3>
+          <ul role="presentation">
+            @for (item of group.items; track item.id) {
+              <li
+                role="option"
+                [id]="'search-option-' + indexOf(group.group, item)"
+                [attr.aria-selected]="indexOf(group.group, item) === active()"
+                [class.active]="indexOf(group.group, item) === active()"
+                (click)="choose({ group: group.group, item: item })"
+                (mousemove)="hover(indexOf(group.group, item))"
+              >
+                <span class="title">{{ item.title }}</span>
+                @if (item.subtitle) { <span class="subtitle">{{ item.subtitle }}</span> }
+              </li>
+            }
+          </ul>
+        </div>
+      </li>
+    }
+  </ul>
+
+  @if (!searched() && !loading()) {
+    <p class="hint">Escribe al menos 2 letras. Puedes buscar por nombre, placa, número de factura o de relación.</p>
+  } @else if (searched() && entries().length === 0 && !loading()) {
+    <p class="hint">Sin resultados para «{{ query() }}».</p>
+  }
+</dialog>

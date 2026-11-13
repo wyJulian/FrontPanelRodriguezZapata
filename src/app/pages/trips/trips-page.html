@@ -1,0 +1,123 @@
+<app-page-header title="Viajes" subtitle="Cada salida de una volqueta. El total es el volumen por el precio por m³ y se calcula solo.">
+  <button type="button" class="primary" (click)="newTrip()">Nuevo viaje</button>
+</app-page-header>
+
+@if (editingId() !== null) {
+  <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2>{{ editingId() ? 'Editar viaje' : 'Nuevo viaje' }}</h2>
+    <div class="grid">
+      <label>Fecha * <input type="date" formControlName="date" /></label>
+      <label>Volqueta *
+        <select formControlName="truckId" (change)="applyTruck()">
+          <option [ngValue]="0">Elige una volqueta…</option>
+          @for (truck of trucks(); track truck.id) {
+            @if (truck.isActive) { <option [ngValue]="truck.id">{{ truck.licensePlate }}</option> }
+          }
+        </select>
+      </label>
+      <label>Cliente *
+        <select formControlName="clientId" (change)="changeClient()">
+          <option [ngValue]="0">Elige un cliente…</option>
+          @for (client of clients(); track client.id) { <option [ngValue]="client.id">{{ client.name }}</option> }
+        </select>
+      </label>
+      <label>Obra
+        <select formControlName="worksiteId" (change)="changeWorksite()">
+          <option [ngValue]="0">Sin obra</option>
+          @for (worksite of clientWorksites(); track worksite.id) { <option [ngValue]="worksite.id">{{ worksite.name }}</option> }
+        </select>
+      </label>
+      <label>Tipo
+        <select formControlName="type">
+          @for (type of types; track type) { <option [value]="type">{{ typeLabels[type] }}</option> }
+        </select>
+      </label>
+      <label>Material *
+        <input type="text" formControlName="material" list="materials" (change)="applyListPrice()" autocomplete="off" />
+        <datalist id="materials">
+          @for (price of worksitePrices(); track price.id) { <option [value]="price.material"></option> }
+          @for (material of materials; track material) { <option [value]="material"></option> }
+        </datalist>
+      </label>
+      <label>N.º de recibo <input type="text" formControlName="receiptNumber" /></label>
+      <label>N.º de remisión <input type="text" formControlName="dispatchNote" /></label>
+      <label>Volumen (m³) * <input type="number" step="0.01" formControlName="volumeM3" /></label>
+      <label>Precio por m³ * <input type="number" step="any" formControlName="pricePerM3" /></label>
+    </div>
+    <p class="calc">
+      Total: <strong>{{ total() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+      @if (listPrice() !== undefined) { <span class="hint">· precio de la obra: {{ listPrice() | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}</span> }
+      @else { <span class="hint">· precio manual (la obra no tiene precio para este material)</span> }
+    </p>
+    <div class="row">
+      <button type="submit" class="primary">Guardar</button>
+      <button type="button" (click)="cancel()">Cancelar</button>
+    </div>
+  </form>
+}
+
+<section class="card">
+  <div class="listhead">
+    <h2>Lista de viajes</h2>
+    <div class="filters">
+      <label>Mes <input type="month" [value]="month()" (input)="month.set($any($event.target).value)" /></label>
+      <label>Volqueta
+        <select (change)="truckFilter.set(+$any($event.target).value)">
+          <option value="0">Todas</option>
+          @for (truck of trucks(); track truck.id) { <option [value]="truck.id">{{ truck.licensePlate }}</option> }
+        </select>
+      </label>
+      <label>Cliente
+        <select (change)="clientFilter.set(+$any($event.target).value)">
+          <option value="0">Todos</option>
+          @for (client of clients(); track client.id) { <option [value]="client.id">{{ client.name }}</option> }
+        </select>
+      </label>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="hint">Cargando…</p>
+  } @else if (filtered().length === 0) {
+    <p class="hint">No hay viajes con estos filtros.</p>
+  } @else {
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Fecha</th><th>Volqueta</th><th>Cliente / obra</th><th>Material</th><th class="num">m³</th><th class="num">Precio m³</th><th class="num">Total</th><th>Recibo / remisión</th><th>Estado</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (trip of filtered(); track trip.id) {
+            <tr [appRowSelect]="trip.id === editingId()" (rowSelect)="onRowClick(trip)">
+              <td>{{ trip.date | date: 'dd/MM/yyyy' }}</td>
+              <td>{{ plates().get(trip.truckId) ?? '—' }}</td>
+              <td>{{ clientNames().get(trip.clientId) ?? '—' }}@if (trip.worksiteId) { <span class="hint"> · {{ worksiteNames().get(trip.worksiteId) }}</span> }</td>
+              <td>{{ trip.material }}@if (trip.type === 'dump') { <span class="pill off">Botadero</span> }</td>
+              <td class="num">{{ trip.volumeM3 | number: '1.0-2' }}</td>
+              <td class="num">{{ trip.pricePerM3 | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}</td>
+              <td class="num"><strong>{{ trip.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></td>
+              <td>{{ references(trip) }}</td>
+              <td><span class="pill" [class.off]="!isLinked(trip)">{{ stateOf(trip) }}</span></td>
+              <td class="actions">
+                @if (isLinked(trip)) {
+                  <span class="hint">Ya facturado o en relación</span>
+                } @else {
+                  <app-confirm-button label="Eliminar" (confirmed)="remove(trip)" />
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="4">{{ totals().count }} viaje{{ totals().count === 1 ? '' : 's' }}</td>
+            <td class="num">{{ totals().volume | number: '1.0-2' }}</td>
+            <td></td>
+            <td class="num">{{ totals().total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+            <td colspan="3"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  }
+</section>

@@ -1,0 +1,50 @@
+<app-page-header title="Clientes" subtitle="Empresas a las que se les presta el servicio. Un cliente con obras o viajes no se puede eliminar.">
+  @if (editing()) { <button type="button" (click)="newClient()">Nuevo cliente</button> }
+</app-page-header>
+
+<form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <h2>{{ editing() ? 'Editar cliente' : 'Nuevo cliente' }}</h2>
+  @if (editing(); as client) {
+    <p class="hint" role="status">Estás editando a <strong>{{ client.name }}</strong>. Haz clic en otra fila para cambiar de cliente o pulsa «Nuevo cliente» para crear uno.</p>
+  }
+  <div class="grid">
+    <label>Nombre * <input type="text" formControlName="name" /></label>
+    <label>NIT <input type="text" formControlName="taxId" /></label>
+    <label>Teléfono <input type="tel" formControlName="phone" /></label>
+    <label>Correo <input type="email" formControlName="email" /></label>
+  </div>
+  <div class="row">
+    <button type="submit" class="primary">{{ editing() ? 'Guardar cambios' : 'Crear cliente' }}</button>
+    @if (editing()) { <button type="button" (click)="newClient()">Cancelar</button> }
+  </div>
+</form>
+
+<section class="card">
+  <h2>Lista de clientes</h2>
+  @if (loading()) {
+    <p class="hint">Cargando…</p>
+  } @else if (clients().length === 0) {
+    <p class="hint">Todavía no hay clientes.</p>
+  } @else {
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Nombre</th><th>NIT</th><th>Teléfono</th><th>Correo</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (client of clients(); track client.id) {
+            <tr [appRowSelect]="client.id === selectedId()" (rowSelect)="onRowClick(client)">
+              <td><strong>{{ client.name }}</strong></td>
+              <td>{{ client.taxId ?? '—' }}</td>
+              <td>{{ client.phone ?? '—' }}</td>
+              <td>{{ client.email ?? '—' }}</td>
+              <td class="actions">
+                <app-confirm-button label="Eliminar" (confirmed)="remove(client)" />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

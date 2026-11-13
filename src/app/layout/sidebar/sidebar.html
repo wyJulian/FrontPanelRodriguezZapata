@@ -1,0 +1,49 @@
+<aside>
+  <a class="brand" [routerLink]="homeLink()" aria-label="Inicio">
+    <img class="logo" src="logo-ico.jpg" alt="" width="46" height="46" />
+    <span class="brand-text">
+      <b>{{ brandTitle() }}</b>
+      <small>{{ brandSubtitle() }}</small>
+    </span>
+  </a>
+
+  <nav aria-label="Menú principal">
+    @for (item of items(); track item.path) {
+      @if (item.ready) {
+        <a [routerLink]="'/' + item.path" routerLinkActive="active" ariaCurrentWhenActive="page" [title]="item.label">
+          <app-icon [name]="item.icon" />
+          <span class="lbl">{{ item.label }}</span>
+        </a>
+      } @else {
+        <span class="soon" aria-disabled="true" [title]="item.label + ' (pronto)'">
+          <app-icon [name]="item.icon" />
+          <span class="lbl">{{ item.label }} <small>Pronto</small></span>
+        </span>
+      }
+    }
+  </nav>
+
+  <div class="tools">
+    <button type="button" (click)="search.emit()" title="Buscar (Ctrl+K)" aria-label="Buscar (Ctrl+K)">
+      <app-icon name="buscar" />
+      <span class="lbl">Buscar <kbd>Ctrl K</kbd></span>
+    </button>
+    @if (showAlerts()) {
+      <button type="button" (click)="alerts.emit()" title="Alertas" [attr.aria-label]="alertCount() > 0 ? 'Alertas, ' + alertCount() + ' pendientes' : 'Alertas'">
+        <app-icon name="campana" />
+        <span class="lbl">Alertas</span>
+        @if (alertCount() > 0) { <span class="badge" aria-hidden="true">{{ alertCount() > 99 ? '99+' : alertCount() }}</span> }
+      </button>
+    }
+  </div>
+
+  <div class="me">
+    <span class="me-text">
+      <b>{{ userName() }}</b>
+      <small>{{ userRoles().join(', ') }}</small>
+    </span>
+    <button type="button" class="ghost" (click)="logout.emit()" title="Cerrar sesión" aria-label="Cerrar sesión">
+      <app-icon name="salir" />
+    </button>
+  </div>
+</aside>

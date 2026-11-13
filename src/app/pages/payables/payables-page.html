@@ -1,0 +1,112 @@
+<app-page-header title="Por pagar" subtitle="Compras a crédito que se deben a proveedores. Al registrar el pago se crea el gasto automáticamente.">
+  <button type="button" class="primary" (click)="newPayable()">Nueva cuenta</button>
+</app-page-header>
+
+<div class="grid kpis">
+  <div class="card kpi"><span class="label">Debemos</span><strong class="val">{{ summary().total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong><span class="hint">{{ summary().count }} cuenta{{ summary().count === 1 ? '' : 's' }} sin pagar</span></div>
+  <div class="card kpi"><span class="label">Vencido</span><strong class="val bad">{{ summary().overdue | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong><span class="hint">Pasó su fecha de pago</span></div>
+</div>
+
+@if (editingId() !== null) {
+  <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2>{{ editingId() ? 'Editar cuenta' : 'Nueva cuenta por pagar' }}</h2>
+    <div class="grid">
+      <label>Fecha de la compra * <input type="date" formControlName="date" /></label>
+      <label>Proveedor * <input type="text" formControlName="supplier" /></label>
+      <label>N.º de factura del proveedor <input type="text" formControlName="supplierInvoice" /></label>
+      <label>Valor * <input type="number" step="any" formControlName="amount" /></label>
+      <label>Plazo (días) <input type="number" formControlName="termDays" /></label>
+      <label>Categoría *
+        <input type="text" formControlName="category" list="payable-categories" autocomplete="off" />
+        <datalist id="payable-categories">
+          @for (category of categories; track category) { <option [value]="category"></option> }
+        </datalist>
+      </label>
+      <label>Volqueta
+        <select formControlName="truckId">
+          <option [ngValue]="0">General (sin volqueta)</option>
+          @for (truck of trucks(); track truck.id) { <option [ngValue]="truck.id">{{ truck.licensePlate }}</option> }
+        </select>
+      </label>
+      <label>Obra
+        <select formControlName="worksiteId">
+          <option [ngValue]="0">Sin obra</option>
+          @for (worksite of worksites(); track worksite.id) { <option [ngValue]="worksite.id">{{ worksite.name }}</option> }
+        </select>
+      </label>
+    </div>
+    <label class="wide">Descripción <input type="text" formControlName="description" /></label>
+    <div class="row">
+      <button type="submit" class="primary">Guardar</button>
+      <button type="button" (click)="cancel()">Cancelar</button>
+    </div>
+  </form>
+}
+
+@if (payingPayable(); as payable) {
+  <section class="card">
+    <h2>Registrar pago</h2>
+    <p>{{ payable.supplier }}{{ payable.supplierInvoice ? ' · ' + payable.supplierInvoice : '' }} · <strong>{{ payable.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></p>
+    <label class="paydate">Fecha del pago * <input type="date" [formControl]="payDate" /></label>
+    <p class="hint">Al confirmar, la cuenta queda pagada y se crea un gasto por este valor en la fecha del pago.</p>
+    <div class="row">
+      <button type="button" class="primary" (click)="confirmPay()">Confirmar pago</button>
+      <button type="button" (click)="payingId.set(null)">Cancelar</button>
+    </div>
+  </section>
+}
+
+<section class="card">
+  <div class="listhead">
+    <h2>Cuentas</h2>
+    <div class="filters">
+      <label>Mostrar
+        <select (change)="stateFilter.set($any($event.target).value)">
+          <option value="open">Sin pagar</option>
+          <option value="paid">Pagadas</option>
+          <option value="all">Todas</option>
+        </select>
+      </label>
+      <label>Buscar <input type="search" placeholder="Proveedor o factura" [value]="search()" (input)="search.set($any($event.target).value)" /></label>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="hint">Cargando…</p>
+  } @else if (rows().length === 0) {
+    <p class="hint">No hay cuentas para mostrar.</p>
+  } @else {
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Proveedor</th><th>Factura</th><th>Volqueta</th><th>Compra</th><th>Vence</th><th class="num">Valor</th><th>Estado</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.payable.id) {
+            <tr [appRowSelect]="row.payable.id === editingId()" (rowSelect)="onRowClick(row.payable)">
+              <td><strong>{{ row.payable.supplier }}</strong>@if (row.payable.description) { <span class="hint"> · {{ row.payable.description }}</span> }</td>
+              <td>{{ row.payable.supplierInvoice ?? '—' }}</td>
+              <td>{{ row.payable.truckId ? (plates().get(row.payable.truckId) ?? '—') : 'General' }}</td>
+              <td>{{ row.payable.date | date: 'dd/MM/yyyy' }}</td>
+              <td>{{ row.dueDate | date: 'dd/MM/yyyy' }}</td>
+              <td class="num"><strong>{{ row.payable.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></td>
+              <td>
+                <span class="pill" [class.bad]="row.state === 'overdue'" [class.warn]="row.state === 'dueSoon'" [class.off]="row.state === 'pending'">
+                  {{ stateLabels[row.state] }}@if (row.state === 'overdue') { · {{ -row.days }} d } @else if (row.state === 'dueSoon') { · en {{ row.days }} d }
+                </span>
+              </td>
+              <td class="actions">
+                @if (row.state === 'paid') {
+                  <span class="hint">Pagada el {{ row.payable.paidDate | date: 'dd/MM/yyyy' }}</span>
+                } @else {
+                  <button type="button" class="primary" (click)="startPay(row.payable)">Pagar</button>
+                }
+                <app-confirm-button label="Eliminar" (confirmed)="remove(row.payable)" />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

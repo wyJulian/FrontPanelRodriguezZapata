@@ -1,0 +1,27 @@
+<div class="toasts">
+  <div class="stack" role="status" aria-live="polite" aria-relevant="additions">
+    @for (toast of polite(); track toast.id) {
+      <ng-container [ngTemplateOutlet]="item" [ngTemplateOutletContext]="{ $implicit: toast }" />
+    }
+  </div>
+  <div class="stack" role="alert" aria-relevant="additions">
+    @for (toast of alerts(); track toast.id) {
+      <ng-container [ngTemplateOutlet]="item" [ngTemplateOutletContext]="{ $implicit: toast }" />
+    }
+  </div>
+</div>
+
+<ng-template #item let-toast>
+  <div
+    class="toast"
+    [attr.data-kind]="toast.kind"
+    (mouseenter)="service.pause(toast.id)"
+    (mouseleave)="service.resume(toast.id)"
+    (focusin)="service.pause(toast.id)"
+    (focusout)="service.resume(toast.id)"
+  >
+    <span class="icon" aria-hidden="true">{{ iconFor(toast.kind) }}</span>
+    <p>{{ toast.message }}</p>
+    <button type="button" class="close" aria-label="Cerrar notificación" (click)="service.dismiss(toast.id)">×</button>
+  </div>
+</ng-template>

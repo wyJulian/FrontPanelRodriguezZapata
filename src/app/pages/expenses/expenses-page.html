@@ -1,0 +1,95 @@
+<app-page-header title="Gastos" subtitle="Lo que se gasta en cada volqueta o en la empresa en general.">
+  <button type="button" class="primary" (click)="newExpense()">Nuevo gasto</button>
+</app-page-header>
+
+@if (editingId() !== null) {
+  <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2>{{ editingId() ? 'Editar gasto' : 'Nuevo gasto' }}</h2>
+    <div class="grid">
+      <label>Fecha * <input type="date" formControlName="date" /></label>
+      <label>Volqueta
+        <select formControlName="truckId">
+          <option [ngValue]="0">General (sin volqueta)</option>
+          @for (truck of trucks(); track truck.id) { <option [ngValue]="truck.id">{{ truck.licensePlate }}</option> }
+        </select>
+      </label>
+      <label>Categoría *
+        <input type="text" formControlName="category" list="categories" autocomplete="off" />
+        <datalist id="categories">
+          @for (category of categories; track category) { <option [value]="category"></option> }
+        </datalist>
+      </label>
+      <label>Valor * <input type="number" step="any" formControlName="amount" /></label>
+      <label>Proveedor <input type="text" formControlName="supplier" /></label>
+      <label>Obra
+        <select formControlName="worksiteId">
+          <option [ngValue]="0">Sin obra</option>
+          @for (worksite of worksites(); track worksite.id) { <option [ngValue]="worksite.id">{{ worksite.name }}</option> }
+        </select>
+      </label>
+    </div>
+    <label class="wide">Descripción <input type="text" formControlName="description" /></label>
+    <div class="row">
+      <button type="submit" class="primary">Guardar</button>
+      <button type="button" (click)="cancel()">Cancelar</button>
+    </div>
+  </form>
+}
+
+<section class="card">
+  <div class="listhead">
+    <h2>Lista de gastos</h2>
+    <div class="filters">
+      <label>Mes <input type="month" [value]="month()" (input)="month.set($any($event.target).value)" /></label>
+      <label>Volqueta
+        <select (change)="truckFilter.set(+$any($event.target).value)">
+          <option value="-1">Todas</option>
+          <option value="0">General</option>
+          @for (truck of trucks(); track truck.id) { <option [value]="truck.id">{{ truck.licensePlate }}</option> }
+        </select>
+      </label>
+      <label>Categoría
+        <select (change)="categoryFilter.set($any($event.target).value)">
+          <option value="">Todas</option>
+          @for (category of categories; track category) { <option [value]="category">{{ category }}</option> }
+        </select>
+      </label>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="hint">Cargando…</p>
+  } @else if (filtered().length === 0) {
+    <p class="hint">No hay gastos con estos filtros.</p>
+  } @else {
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Fecha</th><th>Volqueta</th><th>Categoría</th><th>Descripción</th><th>Proveedor</th><th class="num">Valor</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (expense of filtered(); track expense.id) {
+            <tr [appRowSelect]="expense.id === editingId()" (rowSelect)="onRowClick(expense)">
+              <td>{{ expense.date | date: 'dd/MM/yyyy' }}</td>
+              <td>{{ expense.truckId ? (plates().get(expense.truckId) ?? '—') : 'General' }}</td>
+              <td>{{ expense.category }}</td>
+              <td>{{ expense.description ?? '—' }}@if (expense.worksiteId) { <span class="hint"> · {{ worksiteNames().get(expense.worksiteId) }}</span> }</td>
+              <td>{{ expense.supplier ?? '—' }}</td>
+              <td class="num"><strong>{{ expense.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></td>
+              <td class="actions">
+                <app-confirm-button label="Eliminar" (confirmed)="remove(expense)" />
+              </td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="5">{{ filtered().length }} gasto{{ filtered().length === 1 ? '' : 's' }}</td>
+            <td class="num">{{ total() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  }
+</section>
