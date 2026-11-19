@@ -11,10 +11,11 @@ import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { ToastService } from '../../core/notification/toast.service';
+import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 @Component({
   selector: 'app-roles-page',
-  imports: [ReactiveFormsModule, PageHeader, ConfirmButton, RowSelect],
+  imports: [Skeleton, ReactiveFormsModule, PageHeader, ConfirmButton, RowSelect],
   templateUrl: './roles-page.html',
   styleUrl: './roles-page.css',
 })

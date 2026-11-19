@@ -2,10 +2,11 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, effect, ElementRef, input, model, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Alerts, MaintenanceAlert } from '../../../entities/report/report';
+import { Skeleton } from '../skeleton/skeleton';
 
 @Component({
   selector: 'app-alerts-panel',
-  imports: [CurrencyPipe, RouterLink],
+  imports: [Skeleton, CurrencyPipe, RouterLink],
   templateUrl: './alerts-panel.html',
   styleUrl: './alerts-panel.css',
 })

@@ -49,7 +49,7 @@
 <section class="card">
   <h2>Próximos 60 días</h2>
   @if (loading()) {
-    <p class="hint">Cargando…</p>
+    <app-skeleton />
   } @else if ((data()?.upcoming ?? []).length === 0) {
     <p class="hint">No hay vencimientos pendientes en los próximos 60 días.</p>
   } @else {

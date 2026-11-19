@@ -21,7 +21,7 @@
 <section class="card">
   <h2>Catálogo</h2>
   @if (loading()) {
-    <p class="hint">Cargando…</p>
+    <app-skeleton />
   } @else if (pages().length === 0) {
     <p class="hint">Todavía no hay páginas registradas.</p>
   } @else {

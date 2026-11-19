@@ -5,7 +5,7 @@
   </div>
 
   @if (loading() && !alerts()) {
-    <p class="hint">Cargando…</p>
+    <app-skeleton />
   } @else if (alerts(); as data) {
     @if (data.total === 0) {
       <p class="hint">No hay alertas por ahora.</p>

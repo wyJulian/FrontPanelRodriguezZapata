@@ -19,7 +19,6 @@ const SESSION_NOTICES: Record<string, string> = {
 const DEFAULT_NOTICE = 'Tu sesión no es válida. Vuelve a entrar.';
 
 interface StoredSession {
-  token: string;
   expiresAt: string;
   sessionEndsAt?: string;
 }
@@ -33,11 +32,11 @@ export class AuthStore {
 
   readonly expiresAtMs = signal(0);
   readonly sessionEndsAtMs = signal<number | null>(null);
-  readonly token = signal<string | null>(null);
+  readonly active = signal(false);
   readonly user = signal<SessionUser | null>(null);
   readonly pages = signal<string[]>([]);
   readonly sessionNotice = signal('');
-  readonly isLoggedIn = computed(() => this.token() !== null);
+  readonly isLoggedIn = computed(() => this.active());
 
   constructor() {
     this.restore();
@@ -58,13 +57,13 @@ export class AuthStore {
 
   setSession(result: LoginResult): void {
     this.sessionNotice.set('');
-    this.saveToken(result.token, result.expiresAt, result.sessionEndsAt);
+    this.saveSession(result.expiresAt, result.sessionEndsAt);
     this.user.set(result.user);
   }
 
   async loadUser(): Promise<boolean> {
     if (this.user()) return true;
-    if (!this.token()) return false;
+    if (!this.isLoggedIn()) return false;
     try {
       const [user, permissions] = await Promise.all([
         firstValueFrom(this.api.me()),
@@ -84,12 +83,13 @@ export class AuthStore {
     localStorage.removeItem(STORAGE_KEY);
     this.expiresAtMs.set(0);
     this.sessionEndsAtMs.set(null);
-    this.token.set(null);
+    this.active.set(false);
     this.user.set(null);
     this.pages.set([]);
   }
 
   logout(): void {
+    void firstValueFrom(this.api.logout()).catch(() => undefined);
     this.clear();
     void this.router.navigate(['/login']);
   }
@@ -138,7 +138,7 @@ export class AuthStore {
 
   refresh(): Promise<void> {
     this.refreshing ??= firstValueFrom(this.api.refresh())
-      .then((result) => this.saveToken(result.token, result.expiresAt, result.sessionEndsAt))
+      .then((result) => this.saveSession(result.expiresAt, result.sessionEndsAt))
       .catch(() => undefined)
       .finally(() => {
         this.refreshing = null;
@@ -147,7 +147,7 @@ export class AuthStore {
   }
 
   private readonly onActivity = (): void => {
-    if (!this.token()) return;
+    if (!this.isLoggedIn()) return;
     const expires = this.expiresAtMs();
     const ends = this.sessionEndsAtMs();
     if (ends !== null && expires >= ends - 5000) return;
@@ -163,19 +163,16 @@ export class AuthStore {
     }
     try {
       const stored = JSON.parse(event.newValue) as StoredSession;
-      this.token.set(stored.token);
+      this.active.set(true);
       this.scheduleExpiry(stored.expiresAt, stored.sessionEndsAt);
     } catch {
       return;
     }
   };
 
-  private saveToken(token: string, expiresAt: string, sessionEndsAt?: string): void {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ token, expiresAt, sessionEndsAt } satisfies StoredSession),
-    );
-    this.token.set(token);
+  private saveSession(expiresAt: string, sessionEndsAt?: string): void {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ expiresAt, sessionEndsAt } satisfies StoredSession));
+    this.active.set(true);
     this.scheduleExpiry(expiresAt, sessionEndsAt);
   }
 
@@ -185,7 +182,7 @@ export class AuthStore {
     try {
       const stored = JSON.parse(raw) as StoredSession;
       if (new Date(stored.expiresAt).getTime() > Date.now()) {
-        this.token.set(stored.token);
+        this.active.set(true);
         this.scheduleExpiry(stored.expiresAt, stored.sessionEndsAt);
       } else {
         localStorage.removeItem(STORAGE_KEY);

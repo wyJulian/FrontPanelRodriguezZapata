@@ -6,7 +6,6 @@ export interface LoginInput {
 }
 
 export interface LoginResult {
-  token: string;
   expiresAt: string;
   sessionEndsAt: string;
   user: SessionUser;
@@ -23,7 +22,6 @@ export interface RecoverPasswordInput {
 }
 
 export interface RefreshResult {
-  token: string;
   expiresAt: string;
   sessionEndsAt: string;
 }

@@ -80,7 +80,7 @@ aside:hover .badge, aside:has(:focus-visible) .badge { left: auto; right: 12px; 
 
 @media (max-width: 760px) {
   aside {
-    position: static;
+    position: relative;
     flex-direction: row;
     align-items: center;
     width: auto;

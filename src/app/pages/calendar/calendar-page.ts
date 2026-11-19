@@ -7,6 +7,7 @@ import { ToastService } from '../../core/notification/toast.service';
 import { Calendar, CalendarEvent, CalendarEventType } from '../../entities/report/report';
 import { ReportApi } from '../../services/report.api';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
+import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 const MONTH_NAMES = [
   'enero',
@@ -27,7 +28,7 @@ const pad = (n: number): string => String(n).padStart(2, '0');
 
 @Component({
   selector: 'app-calendar-page',
-  imports: [CurrencyPipe, DatePipe, PageHeader],
+  imports: [Skeleton, CurrencyPipe, DatePipe, PageHeader],
   templateUrl: './calendar-page.html',
   styleUrl: './calendar-page.css',
 })

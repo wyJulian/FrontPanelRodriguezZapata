@@ -11,6 +11,7 @@ import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { ToastService } from '../../core/notification/toast.service';
+import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 type TextKey = Exclude<keyof TruckInput, 'isActive'>;
 
@@ -86,7 +87,7 @@ const KEYS = SECTIONS.flatMap((s) => s.fields.map((f) => f.key));
 
 @Component({
   selector: 'app-trucks-page',
-  imports: [ReactiveFormsModule, DecimalPipe, PageHeader, ConfirmButton, RowSelect],
+  imports: [Skeleton, ReactiveFormsModule, DecimalPipe, PageHeader, ConfirmButton, RowSelect],
   templateUrl: './trucks-page.html',
   styleUrl: './trucks-page.css',
 })
