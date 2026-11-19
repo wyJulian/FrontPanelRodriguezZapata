@@ -27,6 +27,7 @@ import { TripApi } from '../../services/trip.api';
 import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { ToastService } from '../../core/notification/toast.service';
+import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 const normalize = (text: string): string => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -34,7 +35,7 @@ const orNull = (value: string): string | null => value.trim() || null;
 
 @Component({
   selector: 'app-portfolio-page',
-  imports: [ReactiveFormsModule, CurrencyPipe, DatePipe, PageHeader, ConfirmButton, PdfAttachment],
+  imports: [Skeleton, ReactiveFormsModule, CurrencyPipe, DatePipe, PageHeader, ConfirmButton, PdfAttachment],
   templateUrl: './portfolio-page.html',
   styleUrl: './portfolio-page.css',
 })

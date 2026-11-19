@@ -39,7 +39,7 @@
     </label>
   </div>
   @if (loading()) {
-    <p class="hint">Cargando…</p>
+    <app-skeleton />
   } @else if (worksites().length === 0) {
     <p class="hint">No hay obras para mostrar.</p>
   } @else {

@@ -34,6 +34,7 @@ import { WorksiteApi, WorksitePriceApi } from '../../services/worksite.api';
 import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { ToastService } from '../../core/notification/toast.service';
+import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 const normalize = (text: string): string =>
   text.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -46,6 +47,7 @@ const cents = (volume: number, price: number): number =>
 @Component({
   selector: 'app-billing-statements-page',
   imports: [
+    Skeleton,
     ReactiveFormsModule,
     CurrencyPipe,
     DatePipe,

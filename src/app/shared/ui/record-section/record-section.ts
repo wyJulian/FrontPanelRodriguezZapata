@@ -5,6 +5,7 @@ import { errorMessage } from '../../../core/http/error-message';
 import { ConfirmButton } from '../confirm-button/confirm-button';
 import { RowSelect } from '../row-select/row-select';
 import { ToastService } from '../../../core/notification/toast.service';
+import { Skeleton } from '../skeleton/skeleton';
 
 export interface SectionOption {
   value: string;
@@ -50,7 +51,7 @@ export interface SectionConfig {
 
 @Component({
   selector: 'app-record-section',
-  imports: [ReactiveFormsModule, ConfirmButton, RowSelect],
+  imports: [Skeleton, ReactiveFormsModule, ConfirmButton, RowSelect],
   templateUrl: './record-section.html',
   styleUrl: './record-section.css',
 })

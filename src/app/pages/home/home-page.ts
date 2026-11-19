@@ -10,12 +10,13 @@ import { ReportApi } from '../../services/report.api';
 import { BarChart, BarGroup, BarSeries } from '../../shared/ui/bar-chart/bar-chart';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { ToastService } from '../../core/notification/toast.service';
+import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 const MAX_ALERTS = 4;
 
 @Component({
   selector: 'app-home-page',
-  imports: [CurrencyPipe, DatePipe, RouterLink, PageHeader, BarChart],
+  imports: [Skeleton, CurrencyPipe, DatePipe, RouterLink, PageHeader, BarChart],
   templateUrl: './home-page.html',
   styleUrl: './home-page.css',
 })

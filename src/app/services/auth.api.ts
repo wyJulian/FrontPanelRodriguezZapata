@@ -14,6 +14,10 @@ export class AuthApi {
     return this.http.post<LoginResult>(this.url + '/login', input);
   }
 
+  logout(): Observable<void> {
+    return this.http.post<void>(this.url + '/logout', {});
+  }
+
   me(): Observable<SessionUser> {
     return this.http.get<SessionUser>(this.url + '/me');
   }

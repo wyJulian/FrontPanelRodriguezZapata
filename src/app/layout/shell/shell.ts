@@ -7,7 +7,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth.store';
 import { DialogService } from '../../core/dialog/dialog.service';
@@ -18,6 +18,7 @@ import { AlertsPanel } from '../../shared/ui/alerts-panel/alerts-panel';
 import { DialogHost } from '../../shared/ui/dialog-host/dialog-host';
 import { SearchPalette } from '../../shared/ui/search-palette/search-palette';
 import { SessionWarning } from '../../shared/ui/session-warning/session-warning';
+import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 import { ToastHost } from '../../shared/ui/toast-host/toast-host';
 import { MENU } from '../menu';
 import { Sidebar } from '../sidebar/sidebar';
@@ -34,6 +35,7 @@ const EMAIL_PROMPT_KEY = 'pz.emailPrompt';
     SessionWarning,
     AlertsPanel,
     SearchPalette,
+    Skeleton,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
@@ -42,7 +44,10 @@ export class Shell implements OnInit, OnDestroy {
   private readonly reports = inject(ReportApi);
   private readonly dialogs = inject(DialogService);
   private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
   private timer: ReturnType<typeof setInterval> | undefined;
+  private navTimer: ReturnType<typeof setTimeout> | undefined;
+  private navSub: { unsubscribe(): void } | undefined;
 
   protected readonly auth = inject(AuthStore);
 
@@ -52,8 +57,18 @@ export class Shell implements OnInit, OnDestroy {
   protected readonly alertsLoading = signal(false);
   protected readonly alertsOpen = signal(false);
   protected readonly searchOpen = signal(false);
+  protected readonly navigating = signal(false);
 
   ngOnInit(): void {
+    this.navSub = this.router.events.subscribe((event) => {
+      if (event instanceof NavigationStart) {
+        clearTimeout(this.navTimer);
+        this.navTimer = setTimeout(() => this.navigating.set(true), 150);
+      } else if (event instanceof NavigationEnd || event instanceof NavigationCancel || event instanceof NavigationError) {
+        clearTimeout(this.navTimer);
+        this.navigating.set(false);
+      }
+    });
     void this.promptEmailConfirmation();
     void this.loadAlerts();
     this.timer = setInterval(() => void this.loadAlerts(), 5 * 60 * 1000);
@@ -61,6 +76,8 @@ export class Shell implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearInterval(this.timer);
+    clearTimeout(this.navTimer);
+    this.navSub?.unsubscribe();
   }
 
   @HostListener('document:keydown', ['$event'])

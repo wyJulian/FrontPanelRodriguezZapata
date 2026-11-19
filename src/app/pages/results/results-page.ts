@@ -9,12 +9,13 @@ import { ReportApi } from '../../services/report.api';
 import { BarChart, BarGroup, BarSeries } from '../../shared/ui/bar-chart/bar-chart';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { ToastService } from '../../core/notification/toast.service';
+import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 const MONTH_NUMBERS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
 
 @Component({
   selector: 'app-results-page',
-  imports: [CurrencyPipe, DecimalPipe, RouterLink, PageHeader, BarChart],
+  imports: [Skeleton, CurrencyPipe, DecimalPipe, RouterLink, PageHeader, BarChart],
   templateUrl: './results-page.html',
   styleUrl: './results-page.css',
 })

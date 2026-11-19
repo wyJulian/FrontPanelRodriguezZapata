@@ -32,7 +32,7 @@ export class SessionWarning {
   constructor() {
     effect((onCleanup) => {
       const expires = this.auth.expiresAtMs();
-      if (!this.auth.token() || !expires) return;
+      if (!this.auth.isLoggedIn() || !expires) return;
 
       let interval: ReturnType<typeof setInterval> | undefined;
       const tick = (): void => {

@@ -40,7 +40,7 @@
   }
 
   @if (loading()) {
-    <p class="hint">Cargando…</p>
+    <app-skeleton />
   } @else if (sorted().length === 0) {
     <p class="hint">{{ config().emptyText }}</p>
   } @else {

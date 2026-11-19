@@ -56,7 +56,7 @@
   </div>
 
   @if (loading()) {
-    <p class="hint">Cargando…</p>
+    <app-skeleton />
   } @else if (filtered().length === 0) {
     <p class="hint">No hay gastos con estos filtros.</p>
   } @else {

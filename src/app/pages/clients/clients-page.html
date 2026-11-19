@@ -22,7 +22,7 @@
 <section class="card">
   <h2>Lista de clientes</h2>
   @if (loading()) {
-    <p class="hint">Cargando…</p>
+    <app-skeleton />
   } @else if (clients().length === 0) {
     <p class="hint">Todavía no hay clientes.</p>
   } @else {

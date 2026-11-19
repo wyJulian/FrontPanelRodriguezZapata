@@ -3,7 +3,8 @@
 <div class="layout">
   <app-sidebar [items]="items()" [userName]="auth.user()?.fullName ?? ''" [userRoles]="auth.user()?.roles ?? []" [showAlerts]="canSeeAlerts()" [alertCount]="alerts()?.total ?? 0" (search)="searchOpen.set(true)" (alerts)="openAlerts()" (logout)="auth.logout()" />
 
-  <main id="contenido" tabindex="-1">
+  <main id="contenido" tabindex="-1" [attr.aria-busy]="navigating()">
+    @if (navigating()) { <app-skeleton [rows]="6" /> }
     <router-outlet />
   </main>
 </div>
