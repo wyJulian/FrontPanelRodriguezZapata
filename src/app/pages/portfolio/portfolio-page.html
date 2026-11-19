@@ -129,7 +129,7 @@
   </div>
 
   @if (loading()) {
-    <p class="hint">Cargando…</p>
+    <app-skeleton />
   } @else if (rows().length === 0) {
     <p class="hint">No hay facturas para mostrar.</p>
   } @else {

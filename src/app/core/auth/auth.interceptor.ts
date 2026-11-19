@@ -8,13 +8,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthStore);
   const apiUrl = inject(API_URL);
 
-  const token = auth.token();
-  const request = token && req.url.startsWith(apiUrl) ? req.clone({ setHeaders: { Authorization: 'Bearer ' + token } }) : req;
+  const loggedIn = auth.isLoggedIn();
+  const request = req.url.startsWith(apiUrl) ? req.clone({ withCredentials: true, setHeaders: { 'X-Requested-With': 'pz' } }) : req;
 
   return next(request).pipe(
     catchError((error: unknown) => {
       const isLogin = req.url.endsWith('/auth/login');
-      if (error instanceof HttpErrorResponse && error.status === 401 && !isLogin && token) {
+      if (error instanceof HttpErrorResponse && error.status === 401 && !isLogin && loggedIn) {
         auth.expire(typeof error.error?.code === 'string' ? error.error.code : 'unknown');
       }
       return throwError(() => error);

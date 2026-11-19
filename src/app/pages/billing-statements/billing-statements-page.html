@@ -101,7 +101,7 @@
   }
 
   @if (loading()) {
-    <p class="hint">Cargando…</p>
+    <app-skeleton />
   } @else if (list().length === 0) {
     <p class="hint">Todavía no hay relaciones.</p>
   } @else {

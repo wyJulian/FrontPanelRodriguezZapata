@@ -20,6 +20,7 @@ import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { ToastService } from '../../core/notification/toast.service';
+import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 const DAY = 86_400_000;
 const DEFAULT_TERM_DAYS = 30;
@@ -32,7 +33,7 @@ const ORDER: Record<PayableState, number> = { overdue: 0, dueSoon: 1, pending: 2
 
 @Component({
   selector: 'app-payables-page',
-  imports: [ReactiveFormsModule, CurrencyPipe, DatePipe, PageHeader, ConfirmButton, RowSelect],
+  imports: [Skeleton, ReactiveFormsModule, CurrencyPipe, DatePipe, PageHeader, ConfirmButton, RowSelect],
   templateUrl: './payables-page.html',
   styleUrl: './payables-page.css',
 })

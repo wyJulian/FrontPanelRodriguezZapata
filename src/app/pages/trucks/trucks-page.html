@@ -35,7 +35,7 @@
 <section class="card">
   <h2>Lista de volquetas</h2>
   @if (loading()) {
-    <p class="hint">Cargando…</p>
+    <app-skeleton />
   } @else if (trucks().length === 0) {
     <p class="hint">Todavía no hay volquetas.</p>
   } @else {

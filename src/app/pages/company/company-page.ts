@@ -6,6 +6,7 @@ import { Company } from '../../entities/company/company';
 import { CompanyApi } from '../../services/company.api';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { ToastService } from '../../core/notification/toast.service';
+import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 const MAX_LOGO_SIDE = 400;
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
@@ -28,7 +29,7 @@ async function resizeImage(file: File): Promise<string> {
 
 @Component({
   selector: 'app-company-page',
-  imports: [ReactiveFormsModule, PageHeader],
+  imports: [Skeleton, ReactiveFormsModule, PageHeader],
   templateUrl: './company-page.html',
   styleUrl: './company-page.css',
 })

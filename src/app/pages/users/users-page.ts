@@ -12,12 +12,13 @@ import { MultiSelect } from '../../shared/ui/multi-select/multi-select';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { ToastService } from '../../core/notification/toast.service';
+import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 const orNull = (value: string): string | null => value.trim() || null;
 
 @Component({
   selector: 'app-users-page',
-  imports: [ReactiveFormsModule, DatePipe, PageHeader, MultiSelect, RowSelect],
+  imports: [Skeleton, ReactiveFormsModule, DatePipe, PageHeader, MultiSelect, RowSelect],
   templateUrl: './users-page.html',
   styleUrl: './users-page.css',
 })

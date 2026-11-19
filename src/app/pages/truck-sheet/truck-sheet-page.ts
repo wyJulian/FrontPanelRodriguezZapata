@@ -27,6 +27,7 @@ import {
 import { TruckApi } from '../../services/truck.api';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { RecordSection, SectionConfig } from '../../shared/ui/record-section/record-section';
+import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 const DAY = 86_400_000;
 const toDay = (iso: string): number => Date.parse(iso.slice(0, 10) + 'T00:00:00Z') / DAY;
@@ -41,7 +42,7 @@ const amount = (value: number | null, digits = 0): string =>
 
 @Component({
   selector: 'app-truck-sheet-page',
-  imports: [PageHeader, RecordSection],
+  imports: [Skeleton, PageHeader, RecordSection],
   templateUrl: './truck-sheet-page.html',
   styleUrl: './truck-sheet-page.css',
 })

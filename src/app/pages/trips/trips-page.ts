@@ -17,6 +17,7 @@ import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { ToastService } from '../../core/notification/toast.service';
+import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 const normalize = (text: string): string =>
   text.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -26,6 +27,7 @@ const orNull = (value: string): string | null => value.trim() || null;
 @Component({
   selector: 'app-trips-page',
   imports: [
+    Skeleton,
     ReactiveFormsModule,
     CurrencyPipe,
     DatePipe,

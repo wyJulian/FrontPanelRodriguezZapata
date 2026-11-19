@@ -16,6 +16,7 @@
 .layout { display: grid; grid-template-columns: 76px minmax(0, 1fr); min-height: 100vh; }
 
 main { padding: 24px 28px 110px; min-width: 0; outline: none; }
+main[aria-busy='true'] > :not(app-skeleton) { display: none; }
 
 @media (max-width: 760px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
