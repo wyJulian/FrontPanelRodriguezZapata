@@ -5,6 +5,13 @@ export const TRIP_TYPE_LABELS: Record<TripType, string> = {
   dump: 'Botadero',
 };
 
+export type TripUnit = 'm3' | 'ton';
+
+export const TRIP_UNIT_LABELS: Record<TripUnit, string> = {
+  m3: 'Metros cúbicos (m³)',
+  ton: 'Toneladas',
+};
+
 export const MATERIALS = [
   'Arenilla',
   'Arena',
@@ -32,6 +39,9 @@ export interface Trip {
   receiptNumber: string | null;
   dispatchNote: string | null;
   material: string;
+  unit: TripUnit;
+  quantity: number;
+  km: number | null;
   volumeM3: number;
   pricePerM3: number;
   isManualPrice: boolean;
@@ -51,7 +61,8 @@ export interface TripInput {
   receiptNumber: string | null;
   dispatchNote: string | null;
   material: string;
-  volumeM3: number;
+  unit: TripUnit;
+  quantity: number;
+  km: number | null;
   pricePerM3: number;
-  isManualPrice: boolean;
 }

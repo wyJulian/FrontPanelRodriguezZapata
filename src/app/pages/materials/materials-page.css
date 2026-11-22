@@ -1,0 +1,6 @@
+.actions { white-space: nowrap; text-align: right; }
+.num { text-align: right; }
+.listhead { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+.listhead h2 { margin: 0; }
+.filter { display: inline-flex; flex-direction: column; gap: 6px; }
+.row { margin: 12px 0; }

@@ -37,6 +37,7 @@ export class ClientsPage implements OnInit {
     taxId: [''],
     phone: [''],
     email: ['', Validators.email],
+    reportByMaterial: [false],
   });
 
   ngOnInit(): void {
@@ -76,6 +77,7 @@ export class ClientsPage implements OnInit {
       taxId: client.taxId ?? '',
       phone: client.phone ?? '',
       email: client.email ?? '',
+      reportByMaterial: client.reportByMaterial,
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -89,6 +91,7 @@ export class ClientsPage implements OnInit {
       taxId: orNull(v.taxId),
       phone: orNull(v.phone),
       email: orNull(v.email),
+      reportByMaterial: v.reportByMaterial,
     };
     const id = this.selectedId();
     try {

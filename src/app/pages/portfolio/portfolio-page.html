@@ -115,6 +115,136 @@
 
 <section class="card">
   <div class="listhead">
+    <h2>Estado de cuenta por cliente</h2>
+    <p class="hint">Haz clic en un cliente para ver sus obras, relaciones sin facturar, facturas y abonos.</p>
+  </div>
+  @if (loading()) {
+    <app-skeleton />
+  } @else if (clientStatements().length === 0) {
+    <p class="hint">Todavía no hay relaciones ni facturas por cliente.</p>
+  } @else {
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Cliente</th><th class="num">Sin facturar</th><th class="num">Facturado</th><th class="num">Total</th><th class="num">Abonado</th><th class="num">Saldo por cobrar</th></tr>
+        </thead>
+        <tbody>
+          @for (item of clientStatements(); track item.clientId) {
+            <tr [appRowSelect]="false" (rowSelect)="showClient(item)">
+              <td><strong>{{ item.clientName }}</strong>@if (item.unbilledStatementCount) { <span class="hint"> · {{ item.unbilledStatementCount }} relación{{ item.unbilledStatementCount === 1 ? '' : 'es' }} sin facturar</span> }</td>
+              <td class="num">{{ item.unbilled | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+              <td class="num">{{ item.billed | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+              <td class="num">{{ item.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+              <td class="num">{{ item.paid | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+              <td class="num"><strong>{{ item.balance | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+<app-modal [open]="openClient() !== null" [title]="'Estado de cuenta · ' + (openClient()?.clientName ?? '')" (closed)="closeClient()">
+  @if (clientDetail(); as d) {
+    <div class="stat-actions">
+      <span class="hint">El saldo es sin facturar + facturado − abonado. Los viajes sin relación no se incluyen.</span>
+      <button type="button" class="primary" [disabled]="downloading()" (click)="downloadClientExcel()">{{ downloading() ? 'Generando…' : 'Descargar Excel' }}</button>
+    </div>
+
+    <div class="grid kpis stat-kpis">
+      <div class="card kpi"><span class="label">Sin facturar</span><strong class="val">{{ d.unbilled | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></div>
+      <div class="card kpi"><span class="label">Facturado</span><strong class="val">{{ d.billed | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></div>
+      <div class="card kpi"><span class="label">Total</span><strong class="val">{{ d.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></div>
+      <div class="card kpi"><span class="label">Abonado</span><strong class="val">{{ d.paid | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></div>
+      <div class="card kpi"><span class="label">Saldo por cobrar</span><strong class="val bad">{{ d.balance | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></div>
+    </div>
+    @if (d.withoutStatement > 0) {
+      <p class="hint">Además hay {{ d.withoutStatement | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} en viajes sin relación.</p>
+    }
+
+    <h3>Obras</h3>
+    @if (d.worksites.length === 0) {
+      <p class="hint">No hay viajes registrados.</p>
+    } @else {
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Obra</th><th class="num">Sin facturar</th><th class="num">Sin relación</th><th class="num">Facturado</th></tr></thead>
+          <tbody>
+            @for (w of d.worksites; track w.name) {
+              <tr>
+                <td>{{ w.name }}</td>
+                <td class="num">{{ w.unbilled | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+                <td class="num">{{ w.withoutStatement | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+                <td class="num">{{ w.billed | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <h3>Relaciones sin facturar</h3>
+    @if (d.statements.length === 0) {
+      <p class="hint">No hay relaciones sin facturar.</p>
+    } @else {
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Relación</th><th>Fecha</th><th>Obras</th><th class="num">Viajes</th><th class="num">Total</th></tr></thead>
+          <tbody>
+            @for (s of d.statements; track s.id) {
+              <tr>
+                <td><strong>N.º {{ s.number }}</strong></td>
+                <td>{{ s.date | date: 'dd/MM/yyyy' }}</td>
+                <td>{{ s.worksites }}</td>
+                <td class="num">{{ s.tripCount }}</td>
+                <td class="num">{{ s.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <h3>Facturas y abonos</h3>
+    @if (d.invoices.length === 0) {
+      <p class="hint">No hay facturas.</p>
+    } @else {
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Factura</th><th>Emisión</th><th>Vence</th><th>Estado</th><th class="num">Valor</th><th class="num">Abonado</th><th class="num">Saldo</th></tr></thead>
+          <tbody>
+            @for (i of d.invoices; track i.id) {
+              <tr>
+                <td><strong>{{ i.number }}</strong></td>
+                <td>{{ i.issueDate | date: 'dd/MM/yyyy' }}</td>
+                <td>{{ i.dueDate | date: 'dd/MM/yyyy' }}</td>
+                <td><span class="pill" [class.bad]="i.state === 'overdue'" [class.off]="i.state === 'pending'">{{ stateLabels[i.state] }}</span></td>
+                <td class="num">{{ i.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+                <td class="num">{{ i.paidAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+                <td class="num"><strong>{{ i.balance | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></td>
+              </tr>
+              @for (p of i.payments; track $index) {
+                <tr class="subrow">
+                  <td></td>
+                  <td>{{ p.date | date: 'dd/MM/yyyy' }}</td>
+                  <td colspan="3">Abono{{ p.note ? ' · ' + p.note : '' }}</td>
+                  <td class="num">{{ p.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+                  <td></td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  } @else {
+    <app-skeleton />
+  }
+</app-modal>
+
+<section class="card">
+  <div class="listhead">
     <h2>Facturas</h2>
     <div class="filters">
       <label>Mostrar

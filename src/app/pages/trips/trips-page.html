@@ -40,13 +40,20 @@
       </label>
       <label>N.º de recibo <input type="text" formControlName="receiptNumber" maxlength="50" placeholder="123456" /></label>
       <label>N.º de remisión <input type="text" formControlName="dispatchNote" maxlength="50" placeholder="654321" /></label>
-      <label>Volumen (m³) * <input type="number" step="0.01" formControlName="volumeM3" /></label>
-      <label>Precio por m³ * <input type="number" step="any" formControlName="pricePerM3" /></label>
+      <label>Unidad
+        <select formControlName="unit">
+          @for (unit of units; track unit) { <option [value]="unit">{{ unitLabels[unit] }}</option> }
+        </select>
+      </label>
+      <label>Cantidad * <input type="number" step="0.01" formControlName="quantity" /></label>
+      <label>Km del viaje{{ isKmWorksite() ? ' *' : '' }} <input type="number" step="0.01" formControlName="km" (change)="applyListPrice()" /></label>
+      <label>Valor por m³ * <input type="number" step="any" formControlName="pricePerM3" /></label>
     </div>
     <p class="calc">
       Total: <strong>{{ total() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
-      @if (listPrice() !== undefined) { <span class="hint">· precio de la obra: {{ listPrice() | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}</span> }
-      @else { <span class="hint">· precio manual (la obra no tiene precio para este material)</span> }
+      <span class="hint">· {{ calc().volume | number: '1.0-2' }} m³</span>
+      @if (calc().defaultPrice !== undefined) { <span class="hint">· valor calculado: {{ calc().defaultPrice | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}</span> }
+      @else { <span class="hint">· valor manual (no hay valor calculado para este caso)</span> }
     </p>
     <div class="row">
       <button type="submit" class="primary">Guardar</button>
@@ -92,7 +99,7 @@
               <td>{{ plates().get(trip.truckId) ?? '—' }}</td>
               <td>{{ clientNames().get(trip.clientId) ?? '—' }}@if (trip.worksiteId) { <span class="hint"> · {{ worksiteNames().get(trip.worksiteId) }}</span> }</td>
               <td>{{ trip.material }}@if (trip.type === 'dump') { <span class="pill off">Botadero</span> }</td>
-              <td class="num">{{ trip.volumeM3 | number: '1.0-2' }}</td>
+              <td class="num">{{ trip.volumeM3 | number: '1.0-2' }}@if (trip.unit === 'ton') { <span class="hint"> · {{ trip.quantity | number: '1.0-2' }} t</span> }</td>
               <td class="num">{{ trip.pricePerM3 | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}</td>
               <td class="num"><strong>{{ trip.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></td>
               <td>{{ references(trip) }}</td>

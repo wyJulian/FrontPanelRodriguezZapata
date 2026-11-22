@@ -4,6 +4,8 @@ import { Observable } from 'rxjs';
 import { API_URL } from '../core/api.config';
 import {
   BillingStatement,
+  ClientStatement,
+  ClientStatementDetail,
   ComposeInput,
   Invoice,
   InvoicePayment,
@@ -63,5 +65,20 @@ export class PortfolioApi {
 
   get(): Observable<Portfolio> {
     return this.http.get<Portfolio>(this.apiUrl + '/Portfolio');
+  }
+
+  clients(): Observable<ClientStatement[]> {
+    return this.http.get<ClientStatement[]>(this.apiUrl + '/Portfolio/clients');
+  }
+
+  client(id: number): Observable<ClientStatementDetail> {
+    return this.http.get<ClientStatementDetail>(this.apiUrl + '/Portfolio/clients/' + id);
+  }
+
+  clientExcel(id: number): Observable<HttpResponse<Blob>> {
+    return this.http.get(this.apiUrl + '/Portfolio/clients/' + id + '/excel', {
+      responseType: 'blob',
+      observe: 'response',
+    });
   }
 }

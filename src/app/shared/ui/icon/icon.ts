@@ -6,6 +6,7 @@ export type IconName =
   | 'viajes'
   | 'clientes'
   | 'obras'
+  | 'materiales'
   | 'gastos'
   | 'cartera'
   | 'relaciones'

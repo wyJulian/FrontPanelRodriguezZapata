@@ -1,5 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
+const STATUS_MESSAGES: Record<number, string> = {
+  400: 'Los datos enviados no son válidos. Revísalos e inténtalo de nuevo.',
+  401: 'Tu sesión venció. Entra de nuevo.',
+  403: 'No tienes permiso para hacer esto.',
+  404: 'No se encontró lo que buscabas.',
+  413: 'El archivo es demasiado grande.',
+  429: 'Hiciste muchas solicitudes seguidas. Espera un momento e inténtalo de nuevo.',
+};
+
 export function errorMessage(
   err: unknown,
   fallback = 'No se pudo completar la operación. Inténtalo de nuevo.',
@@ -20,32 +29,14 @@ export function errorMessage(
     const messages = Object.values(body.errors as Record<string, string[]>).flat();
     if (messages.length) return messages.join(' ');
   }
-  if (body && typeof body.title === 'string') return body.title;
-  return fallback;
+  return STATUS_MESSAGES[err.status] ?? fallback;
 }
-
-const RELATED_LABELS: Record<string, string> = {
-  Trip: 'viajes',
-  Expense: 'gastos',
-  AccountPayable: 'cuentas por pagar',
-  DocumentExpiration: 'documentos con vencimiento',
-  Incident: 'novedades',
-  Maintenance: 'trabajos mecánicos',
-  BillingStatement: 'relaciones',
-  BillingStatementWorksite: 'obras ligadas a relaciones',
-  MonthlyOperation: 'registros de operación mensual',
-  Invoice: 'facturas',
-  Worksite: 'obras',
-  User: 'cuentas con este rol',
-  RolePermission: 'roles con acceso a la página',
-};
 
 export function relatedRecordsMessage(err: unknown): string | null {
   if (!(err instanceof HttpErrorResponse) || !Array.isArray(err.error)) return null;
   const failure = err.error.find((e) => e?.errorCode === 'RELATED_RECORDS');
   if (!failure) return null;
-  const match = /(\d+) associated (\w+) record/.exec(failure.errorMessage ?? '');
-  if (match)
-    return `Tiene registros relacionados (${RELATED_LABELS[match[2]] ?? 'registros'}: ${match[1]}). Elimínalos o desvincúlalos primero.`;
-  return 'Ya está ligado a una relación o factura. Quita primero la factura o la relación.';
+  return (
+    failure.errorMessage || 'Tiene registros relacionados. Elimínalos o desvincúlalos primero.'
+  );
 }
