@@ -1,0 +1,69 @@
+<app-page-header title="Materiales" subtitle="Materiales de cada obra con su densidad (toneladas por m³) y, si la obra cobra por material, su valor por m³.">
+  <button type="button" class="primary" (click)="newMaterial()">Nuevo material</button>
+</app-page-header>
+
+<form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <h2>{{ editingId() ? 'Editar material' : 'Nuevo material' }}</h2>
+  <div class="grid">
+    <label>Obra *
+      <select formControlName="worksiteId">
+        <option [ngValue]="0">Elige una obra…</option>
+        @for (worksite of worksites(); track worksite.id) { <option [ngValue]="worksite.id">{{ worksiteNames().get(worksite.id) }}</option> }
+      </select>
+    </label>
+    <label>Nombre del material * <input type="text" formControlName="name" maxlength="100" placeholder="Arena" /></label>
+    <label>Densidad (t/m³) * <input type="number" formControlName="densityTonsPerM3" step="any" placeholder="1,51" /></label>
+    @if (byMaterial()) {
+      <label>Valor del m³ * <input type="number" formControlName="pricePerM3" step="any" placeholder="50000" /></label>
+    }
+  </div>
+  <p class="hint">
+    @if (byMaterial()) {
+      Esta obra cobra por material: cada material lleva su valor por m³.
+    } @else {
+      Si la obra cobra por tarifa y km, el valor del m³ sale de los km del viaje.
+    }
+  </p>
+  <div class="row">
+    <button type="submit" class="primary">Guardar</button>
+    <button type="button" (click)="cancel()">Cancelar</button>
+  </div>
+</form>
+
+<section class="card">
+  <div class="listhead">
+    <h2>Lista de materiales</h2>
+    <label class="filter">Obra
+      <select (change)="setFilter($any($event.target).value)">
+        <option value="0">Todas</option>
+        @for (worksite of worksites(); track worksite.id) { <option [value]="worksite.id">{{ worksiteNames().get(worksite.id) }}</option> }
+      </select>
+    </label>
+  </div>
+  @if (loading()) {
+    <app-skeleton />
+  } @else if (materials().length === 0) {
+    <p class="hint">No hay materiales para mostrar.</p>
+  } @else {
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Obra</th><th>Material</th><th class="num">Densidad (t/m³)</th><th class="num">Valor del m³</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (material of materials(); track material.id) {
+            <tr [appRowSelect]="material.id === editingId()" (rowSelect)="onRowClick(material)">
+              <td>{{ worksiteNames().get(material.worksiteId) ?? '—' }}</td>
+              <td><strong>{{ material.name }}</strong></td>
+              <td class="num">{{ material.densityTonsPerM3 === null ? 'Sin densidad' : (material.densityTonsPerM3 | number: '1.0-3') }}</td>
+              <td class="num">{{ material.pricePerM3 === null ? '—' : (material.pricePerM3 | currency: 'COP' : 'symbol-narrow' : '1.0-2') }}</td>
+              <td class="actions">
+                <app-confirm-button label="Eliminar" (confirmed)="remove(material)" />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

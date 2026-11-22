@@ -1,0 +1,9 @@
+<dialog #box (cancel)="cancel($event)" (click)="backdrop($event)" aria-labelledby="modal-title">
+  <div class="head">
+    <h2 id="modal-title">{{ title() }}</h2>
+    <button type="button" class="close" (click)="closed.emit()" aria-label="Cerrar">×</button>
+  </div>
+  <div class="content">
+    <ng-content />
+  </div>
+</dialog>

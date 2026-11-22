@@ -106,6 +106,12 @@ export const routes: Routes = [
           import('./pages/worksites/worksites-page').then((m) => m.WorksitesPage),
       },
       {
+        path: 'materiales',
+        title: 'Materiales',
+        loadComponent: () =>
+          import('./pages/materials/materials-page').then((m) => m.MaterialsPage),
+      },
+      {
         path: 'empresa',
         title: 'Empresa',
         loadComponent: () => import('./pages/company/company-page').then((m) => m.CompanyPage),

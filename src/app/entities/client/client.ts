@@ -4,6 +4,7 @@ export interface Client {
   taxId: string | null;
   phone: string | null;
   email: string | null;
+  reportByMaterial: boolean;
   createdDate: string;
   modifiedDate: string | null;
 }
@@ -13,4 +14,5 @@ export interface ClientInput {
   taxId?: string | null;
   phone?: string | null;
   email?: string | null;
+  reportByMaterial: boolean;
 }
