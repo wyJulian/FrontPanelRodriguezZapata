@@ -6,6 +6,8 @@ import { todayIso } from '../../core/date';
 import { errorMessage } from '../../core/http/error-message';
 import {
   BillingStatement,
+  ClientStatement,
+  ClientStatementDetail,
   InvoicePayment,
   PORTFOLIO_STATE_LABELS,
   Portfolio,
@@ -19,12 +21,14 @@ import {
   InvoicePaymentApi,
   PortfolioApi,
 } from '../../services/billing.api';
-import { showInNewTab } from '../../core/http/file';
+import { fileNameFrom, saveBlob, showInNewTab } from '../../core/http/file';
 import { ClientApi } from '../../services/client.api';
 import { PdfApi } from '../../services/pdf.api';
 import { PdfAttachment } from '../../shared/ui/pdf-attachment/pdf-attachment';
 import { TripApi } from '../../services/trip.api';
 import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
+import { Modal } from '../../shared/ui/modal/modal';
+import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { ToastService } from '../../core/notification/toast.service';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
@@ -35,7 +39,17 @@ const orNull = (value: string): string | null => value.trim() || null;
 
 @Component({
   selector: 'app-portfolio-page',
-  imports: [Skeleton, ReactiveFormsModule, CurrencyPipe, DatePipe, PageHeader, ConfirmButton, PdfAttachment],
+  imports: [
+    Skeleton,
+    ReactiveFormsModule,
+    CurrencyPipe,
+    DatePipe,
+    PageHeader,
+    ConfirmButton,
+    PdfAttachment,
+    Modal,
+    RowSelect,
+  ],
   templateUrl: './portfolio-page.html',
   styleUrl: './portfolio-page.css',
 })
@@ -60,6 +74,11 @@ export class PortfolioPage implements OnInit {
   protected readonly loading = signal(true);
   protected readonly stateFilter = signal<'open' | 'paid' | 'all'>('all');
   protected readonly search = signal('');
+
+  protected readonly clientStatements = signal<ClientStatement[]>([]);
+  protected readonly openClient = signal<ClientStatement | null>(null);
+  protected readonly clientDetail = signal<ClientStatementDetail | null>(null);
+  protected readonly downloading = signal(false);
 
   protected readonly issuing = signal(false);
   protected readonly issueClient = signal(0);
@@ -152,12 +171,14 @@ export class PortfolioPage implements OnInit {
   private async load(): Promise<void> {
     this.loading.set(true);
     try {
-      const [portfolio, statements, trips] = await Promise.all([
+      const [portfolio, clientStatements, statements, trips] = await Promise.all([
         firstValueFrom(this.portfolioApi.get()),
+        firstValueFrom(this.portfolioApi.clients()),
         firstValueFrom(this.statementApi.getAll()),
         firstValueFrom(this.tripApi.getAll()),
       ]);
       this.portfolio.set(portfolio);
+      this.clientStatements.set(clientStatements);
       this.statements.set(statements);
       this.trips.set(trips);
       if (this.viewingId() !== null) await this.loadPayments();
@@ -165,6 +186,43 @@ export class PortfolioPage implements OnInit {
       this.toast.error(errorMessage(err));
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  protected async showClient(client: ClientStatement): Promise<void> {
+    this.openClient.set(client);
+    this.clientDetail.set(null);
+    try {
+      this.clientDetail.set(await firstValueFrom(this.portfolioApi.client(client.clientId)));
+    } catch (err) {
+      this.openClient.set(null);
+      this.toast.error(errorMessage(err));
+    }
+  }
+
+  protected closeClient(): void {
+    this.openClient.set(null);
+    this.clientDetail.set(null);
+  }
+
+  protected async downloadClientExcel(): Promise<void> {
+    const client = this.openClient();
+    if (!client) return;
+    this.downloading.set(true);
+    try {
+      const response = await firstValueFrom(this.portfolioApi.clientExcel(client.clientId));
+      saveBlob(
+        response.body!,
+        fileNameFrom(
+          response.headers.get('Content-Disposition'),
+          `Estado_de_cuenta_${client.clientName}.xlsx`,
+        ),
+      );
+      this.toast.success(`Excel del estado de cuenta de ${client.clientName} descargado.`);
+    } catch {
+      this.toast.error('No se pudo generar el Excel. Intenta de nuevo.');
+    } finally {
+      this.downloading.set(false);
     }
   }
 

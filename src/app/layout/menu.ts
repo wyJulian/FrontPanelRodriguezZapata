@@ -13,6 +13,7 @@ export const MENU: MenuItem[] = [
   { path: 'viajes', label: 'Viajes', icon: 'viajes', ready: true },
   { path: 'clientes', label: 'Clientes', icon: 'clientes', ready: true },
   { path: 'obras', label: 'Obras', icon: 'obras', ready: true },
+  { path: 'materiales', label: 'Materiales', icon: 'materiales', ready: true },
   { path: 'gastos', label: 'Gastos', icon: 'gastos', ready: true },
   { path: 'cartera', label: 'Cartera', icon: 'cartera', ready: true },
   { path: 'relaciones', label: 'Relaciones', icon: 'relaciones', ready: true },

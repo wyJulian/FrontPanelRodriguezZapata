@@ -1,4 +1,4 @@
-<app-page-header title="Obras" subtitle="Obras de cada cliente y el precio por m³ de cada material.">
+<app-page-header title="Obras" subtitle="Obras de cada cliente y cómo se cobra cada una. Los materiales y sus precios están en Materiales.">
   <button type="button" class="primary" (click)="newWorksite()">Nueva obra</button>
 </app-page-header>
 
@@ -21,7 +21,22 @@
           @for (status of statuses; track status) { <option [value]="status">{{ statusLabels[status] }}</option> }
         </select>
       </label>
+      <label>Formato de cobro
+        <select formControlName="chargeType">
+          @for (type of chargeTypes; track type) { <option [value]="type">{{ chargeLabels[type] }}</option> }
+        </select>
+      </label>
+      @if (chargeType() === 'km') {
+        <label>Tarifa por km (por m³) * <input type="number" formControlName="kmTariff" step="any" /></label>
+      }
     </div>
+    <p class="hint">
+      @if (chargeType() === 'km') {
+        Valor del m³ = km del viaje × tarifa por km. Total = m³ × ese valor.
+      } @else {
+        Cada material de la obra tiene su valor por m³ (se registra en Materiales).
+      }
+    </p>
     <div class="row">
       <button type="submit" class="primary">Guardar</button>
       <button type="button" (click)="cancel()">Cancelar</button>
@@ -46,18 +61,18 @@
     <div class="tablewrap">
       <table>
         <thead>
-          <tr><th>Obra</th><th>Cliente</th><th>Ubicación</th><th>Contacto</th><th>Estado</th><th></th></tr>
+          <tr><th>Obra</th><th>Cliente</th><th>Ubicación</th><th>Contacto</th><th>Cobro</th><th>Estado</th><th></th></tr>
         </thead>
         <tbody>
           @for (worksite of worksites(); track worksite.id) {
-            <tr [appRowSelect]="worksite.id === editingId()" (rowSelect)="onRowClick(worksite)" [class.current]="pricesOf()?.id === worksite.id">
+            <tr [appRowSelect]="worksite.id === editingId()" (rowSelect)="onRowClick(worksite)">
               <td><strong>{{ worksite.name }}</strong></td>
               <td>{{ clientNames().get(worksite.clientId) ?? '—' }}</td>
               <td>{{ worksite.location ?? '—' }}</td>
               <td>{{ worksite.contact ?? '—' }}</td>
+              <td>{{ chargeLabels[worksite.chargeType] }}@if (worksite.chargeType === 'km' && worksite.kmTariff) { <span class="hint"> · {{ worksite.kmTariff | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}/km</span> }</td>
               <td><span class="pill" [class.off]="worksite.status === 'finished'">{{ statusLabels[worksite.status] }}</span></td>
               <td class="actions">
-                <button type="button" (click)="showPrices(worksite)">Precios</button>
                 <app-confirm-button label="Eliminar" (confirmed)="remove(worksite)" />
               </td>
             </tr>
@@ -67,44 +82,3 @@
     </div>
   }
 </section>
-
-@if (pricesOf(); as worksite) {
-  <section class="card" [formGroup]="priceForm">
-    <div class="listhead">
-      <h2>Precios por m³ de {{ worksite.name }}</h2>
-      <button type="button" class="ghost close" (click)="closePrices()" aria-label="Cerrar los precios">×</button>
-    </div>
-    <div class="grid">
-      <label>Material * <input type="text" formControlName="material" maxlength="100" placeholder="Arena" /></label>
-      <label>Precio por m³ * <input type="number" formControlName="pricePerM3" step="any" /></label>
-    </div>
-    <div class="row">
-      <button type="button" class="primary" (click)="savePrice()">{{ editingPriceId() ? 'Guardar precio' : 'Agregar precio' }}</button>
-      @if (editingPriceId()) { <button type="button" (click)="cancelPrice()">Cancelar</button> }
-    </div>
-
-    @if (prices().length === 0) {
-      <p class="hint">Esta obra todavía no tiene precios.</p>
-    } @else {
-      <div class="tablewrap">
-        <table>
-          <thead>
-            <tr><th>Material</th><th class="num">Precio por m³</th><th></th></tr>
-          </thead>
-          <tbody>
-            @for (price of prices(); track price.id) {
-              <tr>
-                <td><strong>{{ price.material }}</strong></td>
-                <td class="num">{{ price.pricePerM3 | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}</td>
-                <td class="actions">
-                  <button type="button" (click)="startEditPrice(price)">Editar</button>
-                  <app-confirm-button label="Eliminar" (confirmed)="removePrice(price)" />
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-  </section>
-}

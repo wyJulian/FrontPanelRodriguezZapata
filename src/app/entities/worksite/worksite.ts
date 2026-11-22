@@ -5,6 +5,13 @@ export const WORKSITE_STATUS_LABELS: Record<WorksiteStatus, string> = {
   finished: 'Terminada',
 };
 
+export type ChargeType = 'material' | 'km';
+
+export const CHARGE_TYPE_LABELS: Record<ChargeType, string> = {
+  material: 'Por material',
+  km: 'Por tarifa y km',
+};
+
 export interface Worksite {
   id: number;
   clientId: number;
@@ -14,6 +21,8 @@ export interface Worksite {
   phone: string | null;
   email: string | null;
   status: WorksiteStatus;
+  chargeType: ChargeType;
+  kmTariff: number | null;
   createdDate: string;
   modifiedDate: string | null;
 }
@@ -26,19 +35,6 @@ export interface WorksiteInput {
   phone: string | null;
   email: string | null;
   status: WorksiteStatus;
-}
-
-export interface WorksitePrice {
-  id: number;
-  worksiteId: number;
-  material: string;
-  pricePerM3: number;
-  createdDate: string;
-  modifiedDate: string | null;
-}
-
-export interface WorksitePriceInput {
-  worksiteId: number;
-  material: string;
-  pricePerM3: number;
+  chargeType: ChargeType;
+  kmTariff: number | null;
 }

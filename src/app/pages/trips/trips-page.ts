@@ -6,21 +6,21 @@ import { currentMonthIso, todayIso } from '../../core/date';
 import { DialogService } from '../../core/dialog/dialog.service';
 import { errorMessage } from '../../core/http/error-message';
 import { Client } from '../../entities/client/client';
-import { TRIP_TYPE_LABELS, Trip, TripType } from '../../entities/trip/trip';
+import { calcTrip, tripTotal } from '../../core/trip-calc';
+import { TRIP_TYPE_LABELS, TRIP_UNIT_LABELS, Trip, TripType, TripUnit } from '../../entities/trip/trip';
 import { Truck } from '../../entities/truck/truck';
-import { Worksite, WorksitePrice } from '../../entities/worksite/worksite';
+import { Material } from '../../entities/material/material';
+import { Worksite } from '../../entities/worksite/worksite';
 import { ClientApi } from '../../services/client.api';
 import { TripApi } from '../../services/trip.api';
 import { TruckApi } from '../../services/truck.api';
-import { WorksiteApi, WorksitePriceApi } from '../../services/worksite.api';
+import { MaterialApi } from '../../services/material.api';
+import { WorksiteApi } from '../../services/worksite.api';
 import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { ToastService } from '../../core/notification/toast.service';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
-
-const normalize = (text: string): string =>
-  text.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
 
 const orNull = (value: string): string | null => value.trim() || null;
 
@@ -47,16 +47,18 @@ export class TripsPage implements OnInit {
   private readonly truckApi = inject(TruckApi);
   private readonly clientApi = inject(ClientApi);
   private readonly worksiteApi = inject(WorksiteApi);
-  private readonly priceApi = inject(WorksitePriceApi);
+  private readonly materialApi = inject(MaterialApi);
 
   protected readonly typeLabels = TRIP_TYPE_LABELS;
   protected readonly types = Object.keys(TRIP_TYPE_LABELS) as TripType[];
+  protected readonly unitLabels = TRIP_UNIT_LABELS;
+  protected readonly units = Object.keys(TRIP_UNIT_LABELS) as TripUnit[];
 
   protected readonly trips = signal<Trip[]>([]);
   protected readonly trucks = signal<Truck[]>([]);
   protected readonly clients = signal<Client[]>([]);
   protected readonly worksites = signal<Worksite[]>([]);
-  protected readonly prices = signal<WorksitePrice[]>([]);
+  protected readonly materials = signal<Material[]>([]);
   protected readonly loading = signal(true);
   protected readonly editingId = signal<number | null>(null);
   protected readonly selectedClient = signal(0);
@@ -75,7 +77,9 @@ export class TripsPage implements OnInit {
     material: ['', Validators.required],
     receiptNumber: [''],
     dispatchNote: [''],
-    volumeM3: [0, Validators.min(0.01)],
+    unit: ['m3' as TripUnit],
+    quantity: [0, Validators.min(0.01)],
+    km: [0],
     pricePerM3: [0, Validators.min(0.01)],
   });
 
@@ -92,7 +96,10 @@ export class TripsPage implements OnInit {
     this.worksites().filter((w) => w.clientId === this.selectedClient()),
   );
   protected readonly worksitePrices = computed(() =>
-    this.prices().filter((p) => p.worksiteId === this.selectedWorksite()),
+    this.materials().filter((p) => p.worksiteId === this.selectedWorksite()),
+  );
+  protected readonly selectedWorksiteRow = computed(() =>
+    this.worksites().find((w) => w.id === this.selectedWorksite()),
   );
 
   protected readonly filtered = computed(() =>
@@ -125,12 +132,12 @@ export class TripsPage implements OnInit {
         firstValueFrom(this.truckApi.getAll()),
         firstValueFrom(this.clientApi.getAll()),
         firstValueFrom(this.worksiteApi.getAll()),
-        firstValueFrom(this.priceApi.getAll()),
+        firstValueFrom(this.materialApi.getAll()),
       ]);
       this.trucks.set(trucks);
       this.clients.set(clients);
       this.worksites.set(worksites);
-      this.prices.set(prices);
+      this.materials.set(prices);
     } catch (err) {
       this.toast.error(errorMessage(err));
     }
@@ -156,16 +163,20 @@ export class TripsPage implements OnInit {
     return trip.invoiceId !== null || trip.billingStatementId !== null;
   }
 
-  protected listPrice(): number | undefined {
-    const material = normalize(this.form.getRawValue().material);
-    return this.worksitePrices().find((p) => normalize(p.material) === material)?.pricePerM3;
+  protected isKmWorksite(): boolean {
+    return this.selectedWorksiteRow()?.chargeType === 'km';
+  }
+
+  protected calc() {
+    const v = this.form.getRawValue();
+    const material = this.worksitePrices().find(
+      (p) => p.name.toLowerCase() === v.material.trim().toLowerCase(),
+    );
+    return calcTrip(this.selectedWorksiteRow(), material, v.unit, v.quantity, v.km ?? 0);
   }
 
   protected total(): number {
-    const { volumeM3, pricePerM3 } = this.form.getRawValue();
-    return Math.round(
-      (Math.round(Number(volumeM3) * 100) * Math.round(Number(pricePerM3) * 100)) / 10000,
-    );
+    return tripTotal(this.calc().volume, this.form.getRawValue().pricePerM3);
   }
 
   private async canLeave(): Promise<boolean> {
@@ -214,7 +225,9 @@ export class TripsPage implements OnInit {
       material: trip.material,
       receiptNumber: trip.receiptNumber ?? '',
       dispatchNote: trip.dispatchNote ?? '',
-      volumeM3: trip.volumeM3,
+      unit: trip.unit,
+      quantity: trip.quantity,
+      km: trip.km ?? 0,
       pricePerM3: trip.pricePerM3,
     });
     this.syncMaterial();
@@ -222,19 +235,20 @@ export class TripsPage implements OnInit {
 
   protected applyTruck(): void {
     const truck = this.trucks().find((t) => t.id === Number(this.form.getRawValue().truckId));
-    if (truck && this.editingId() === 0) this.form.patchValue({ volumeM3: truck.bedCapacityM3 });
+    if (truck && this.editingId() === 0 && this.form.getRawValue().unit === 'm3')
+      this.form.patchValue({ quantity: truck.bedCapacityM3 });
   }
 
   protected changeClient(): void {
     this.selectedClient.set(Number(this.form.getRawValue().clientId));
-    this.form.patchValue({ worksiteId: 0, material: '', pricePerM3: 0 });
+    this.form.patchValue({ worksiteId: 0, material: '', km: 0, pricePerM3: 0 });
     this.selectedWorksite.set(0);
     this.syncMaterial();
   }
 
   protected changeWorksite(): void {
     this.selectedWorksite.set(Number(this.form.getRawValue().worksiteId));
-    this.form.patchValue({ material: '', pricePerM3: 0 });
+    this.form.patchValue({ material: '', km: 0, pricePerM3: 0 });
     this.syncMaterial();
   }
 
@@ -245,25 +259,28 @@ export class TripsPage implements OnInit {
   }
 
   protected materialOptions(): string[] {
-    const names = new Set(this.worksitePrices().map((p) => p.material));
+    const names = new Set(this.worksitePrices().map((p) => p.name));
     const current = this.form.getRawValue().material;
     if (current) names.add(current);
     return [...names].sort((a, b) => a.localeCompare(b));
   }
 
   protected applyListPrice(): void {
-    const price = this.listPrice();
+    const price = this.calc().defaultPrice;
     if (price !== undefined) this.form.patchValue({ pricePerM3: price });
   }
 
   protected async save(): Promise<void> {
     if (this.form.invalid)
       return this.toast.error(
-        'Completa la fecha, la volqueta, el cliente, la obra, el material, el volumen y el precio.',
+        'Completa la fecha, la volqueta, el cliente, la obra, el material, la cantidad y el precio.',
       );
 
     const v = this.form.getRawValue();
-    const listPrice = this.listPrice();
+    if (this.isKmWorksite() && !(Number(v.km) > 0))
+      return this.toast.error('Esta obra se cobra por km: escribe los km del viaje.');
+    if (this.calc().volume <= 0)
+      return this.toast.error('El material no tiene densidad: regístrala en Materiales para usar toneladas.');
     const input = {
       date: v.date,
       truckId: Number(v.truckId),
@@ -275,9 +292,10 @@ export class TripsPage implements OnInit {
       receiptNumber: orNull(v.receiptNumber),
       dispatchNote: orNull(v.dispatchNote),
       material: v.material.trim(),
-      volumeM3: Number(v.volumeM3),
+      unit: v.unit,
+      quantity: Number(v.quantity),
+      km: Number(v.km) > 0 ? Number(v.km) : null,
       pricePerM3: Number(v.pricePerM3),
-      isManualPrice: listPrice === undefined || Math.abs(listPrice - Number(v.pricePerM3)) > 0.0001,
     };
 
     const id = this.editingId();

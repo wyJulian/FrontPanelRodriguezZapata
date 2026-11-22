@@ -1,4 +1,4 @@
-import { TripType } from '../trip/trip';
+import { TripType, TripUnit } from '../trip/trip';
 
 export interface BillingStatement {
   id: number;
@@ -20,9 +20,10 @@ export interface ComposeTripInput {
   receiptNumber: string | null;
   dispatchNote: string | null;
   material: string;
-  volumeM3: number;
+  unit: TripUnit;
+  quantity: number;
+  km: number | null;
   pricePerM3: number;
-  isManualPrice: boolean;
 }
 
 export interface ComposeInput {
@@ -100,6 +101,60 @@ export interface PortfolioInvoice {
   paidDate: string | null;
   hasPdf: boolean;
   pdfName: string | null;
+}
+
+export interface ClientStatement {
+  clientId: number;
+  clientName: string;
+  unbilled: number;
+  unbilledStatementCount: number;
+  withoutStatement: number;
+  billed: number;
+  paid: number;
+  total: number;
+  balance: number;
+  invoiceCount: number;
+}
+
+export interface ClientStatementWorksite {
+  name: string;
+  unbilled: number;
+  withoutStatement: number;
+  billed: number;
+}
+
+export interface ClientStatementRelation {
+  id: number;
+  number: number;
+  date: string;
+  worksites: string;
+  tripCount: number;
+  total: number;
+}
+
+export interface ClientStatementPayment {
+  date: string;
+  amount: number;
+  note: string | null;
+}
+
+export interface ClientStatementInvoice {
+  id: number;
+  number: string;
+  issueDate: string;
+  dueDate: string;
+  amount: number;
+  paidAmount: number;
+  balance: number;
+  state: PortfolioState;
+  payments: ClientStatementPayment[];
+}
+
+export interface ClientStatementDetail extends ClientStatement {
+  taxId: string | null;
+  worksites: ClientStatementWorksite[];
+  statements: ClientStatementRelation[];
+  invoices: ClientStatementInvoice[];
 }
 
 export interface Portfolio {
