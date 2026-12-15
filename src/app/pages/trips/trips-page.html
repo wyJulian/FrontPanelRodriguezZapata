@@ -1,10 +1,13 @@
-<app-page-header title="Viajes" subtitle="Cada salida de una volqueta. El total es el volumen por el precio por m³ y se calcula solo.">
+<app-page-header title="Viajes" subtitle="Cada salida de una volqueta. El total se calcula solo según cómo se cobre la obra.">
   <button type="button" class="primary" (click)="newTrip()">Nuevo viaje</button>
 </app-page-header>
 
 @if (editingId() !== null) {
   <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
     <h2>{{ editingId() ? 'Editar viaje' : 'Nuevo viaje' }}</h2>
+    @if (editingLinked()) {
+      <app-lock-notice [editable]="false" reason="Este viaje ya está en una relación o factura." />
+    }
     <div class="grid">
       <label>Fecha * <input type="date" formControlName="date" /></label>
       <label>Volqueta *
@@ -46,17 +49,26 @@
         </select>
       </label>
       <label>Cantidad * <input type="number" step="0.01" formControlName="quantity" /></label>
-      <label>Km del viaje{{ isKmWorksite() ? ' *' : '' }} <input type="number" step="0.01" formControlName="km" (change)="applyListPrice()" /></label>
-      <label>Valor por m³ * <input type="number" step="any" formControlName="pricePerM3" /></label>
+      @if (isKmWorksite()) {
+        <label>Km del viaje * <input type="number" step="0.01" formControlName="km" (change)="applyKmPrice()" /></label>
+        <label>Tarifa por km * <input type="number" step="any" formControlName="kmTariff" (change)="applyKmPrice()" /></label>
+        <label>Valor por m³ <input type="number" formControlName="pricePerM3" readonly /></label>
+      } @else if (isTripWorksite()) {
+        <label>Valor del viaje * <input type="number" step="any" formControlName="tripValue" /></label>
+      } @else {
+        <label>Valor por m³ * <input type="number" step="any" formControlName="pricePerM3" /></label>
+      }
     </div>
     <p class="calc">
       Total: <strong>{{ total() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
       <span class="hint">· {{ calc().volume | number: '1.0-2' }} m³</span>
-      @if (calc().defaultPrice !== undefined) { <span class="hint">· valor calculado: {{ calc().defaultPrice | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}</span> }
-      @else { <span class="hint">· valor manual (no hay valor calculado para este caso)</span> }
+      @if (!isKmWorksite() && !isTripWorksite()) {
+        @if (calc().defaultPrice !== undefined) { <span class="hint">· valor calculado: {{ calc().defaultPrice | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}</span> }
+        @else { <span class="hint">· valor manual (no hay valor calculado para este caso)</span> }
+      }
     </p>
     <div class="row">
-      <button type="submit" class="primary">Guardar</button>
+      <button type="submit" class="primary" [disabled]="editingLinked()">Guardar</button>
       <button type="button" (click)="cancel()">Cancelar</button>
     </div>
   </form>
@@ -90,7 +102,7 @@
     <div class="tablewrap">
       <table>
         <thead>
-          <tr><th>Fecha</th><th>Volqueta</th><th>Cliente / obra</th><th>Material</th><th class="num">m³</th><th class="num">Precio m³</th><th class="num">Total</th><th>Recibo / remisión</th><th>Estado</th><th></th></tr>
+          <tr><th>Fecha</th><th>Volqueta</th><th>Cliente / obra</th><th>Material</th><th class="num">m³</th><th class="num">Precio</th><th class="num">Total</th><th>Recibo / remisión</th><th>Estado</th><th></th></tr>
         </thead>
         <tbody>
           @for (trip of filtered(); track trip.id) {
@@ -100,7 +112,7 @@
               <td>{{ clientNames().get(trip.clientId) ?? '—' }}@if (trip.worksiteId) { <span class="hint"> · {{ worksiteNames().get(trip.worksiteId) }}</span> }</td>
               <td>{{ trip.material }}@if (trip.type === 'dump') { <span class="pill off">Botadero</span> }</td>
               <td class="num">{{ trip.volumeM3 | number: '1.0-2' }}@if (trip.unit === 'ton') { <span class="hint"> · {{ trip.quantity | number: '1.0-2' }} t</span> }</td>
-              <td class="num">{{ trip.pricePerM3 | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}</td>
+              <td class="num">{{ (trip.tripValue ?? trip.pricePerM3) | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}<span class="hint"> {{ trip.tripValue ? '/viaje' : '/m³' }}</span></td>
               <td class="num"><strong>{{ trip.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></td>
               <td>{{ references(trip) }}</td>
               <td class="links">
@@ -109,11 +121,7 @@
                 @if (!isLinked(trip)) { <span class="pill off">Pendiente</span> }
               </td>
               <td class="actions">
-                @if (isLinked(trip)) {
-                  <span class="hint">Ya facturado o en relación</span>
-                } @else {
-                  <app-confirm-button label="Eliminar" (confirmed)="remove(trip)" />
-                }
+                <app-row-actions [delete]="isLinked(trip) ? 'disabled' : 'enabled'" reason="Ya está en una relación o factura: no se puede eliminar." (deleted)="remove(trip)" />
               </td>
             </tr>
           }

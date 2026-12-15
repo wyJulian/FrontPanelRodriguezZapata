@@ -7,20 +7,22 @@ import { Page } from '../../entities/page/page';
 import { Role } from '../../entities/role/role';
 import { PageApi } from '../../services/page.api';
 import { RoleApi } from '../../services/role.api';
-import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
+import { RowActions } from '../../shared/ui/row-actions/row-actions';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { ToastService } from '../../core/notification/toast.service';
+import { DeleteBlockApi } from '../../services/delete-block.api';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 @Component({
   selector: 'app-roles-page',
-  imports: [Skeleton, ReactiveFormsModule, PageHeader, ConfirmButton, RowSelect],
+  imports: [Skeleton, ReactiveFormsModule, PageHeader, RowActions, RowSelect],
   templateUrl: './roles-page.html',
   styleUrl: './roles-page.css',
 })
 export class RolesPage implements OnInit {
   private readonly toast = inject(ToastService);
+  private readonly deleteBlockApi = inject(DeleteBlockApi);
   private readonly dialogs = inject(DialogService);
   private readonly fb = inject(FormBuilder);
   private readonly roleApi = inject(RoleApi);
@@ -29,6 +31,7 @@ export class RolesPage implements OnInit {
   protected readonly roles = signal<Role[]>([]);
   protected readonly pages = signal<Page[]>([]);
   protected readonly loading = signal(true);
+  protected readonly blocks = signal(new Map<number, string>());
   protected readonly saving = signal(false);
   protected readonly selectedId = signal<number | null>(null);
   protected readonly draft = signal<number[]>([]);
@@ -61,6 +64,7 @@ export class RolesPage implements OnInit {
   private async load(): Promise<void> {
     this.loading.set(true);
     try {
+      this.blocks.set(await firstValueFrom(this.deleteBlockApi.get('Role')));
       const [roles, pages] = await Promise.all([
         firstValueFrom(this.roleApi.getAll()),
         firstValueFrom(this.pageApi.getAll()),

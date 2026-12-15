@@ -54,8 +54,9 @@
               <td class="num">{{ truck.currentKm === null ? '—' : (truck.currentKm | number: '1.0-0') }}</td>
               <td><span class="pill" [class.off]="!truck.isActive">{{ truck.isActive ? 'Activa' : 'Inactiva' }}</span></td>
               <td class="actions">
-                <button type="button" (click)="openSheet(truck)">Ficha</button>
-                <app-confirm-button label="Eliminar" (confirmed)="remove(truck)" />
+                <app-row-actions [delete]="blocks().has(truck.id) ? 'disabled' : 'enabled'" [reason]="blocks().get(truck.id) ?? ''" (deleted)="remove(truck)">
+                  <button type="button" (click)="openSheet(truck)">Ficha</button>
+                </app-row-actions>
               </td>
             </tr>
           }

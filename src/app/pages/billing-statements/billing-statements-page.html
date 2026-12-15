@@ -14,7 +14,9 @@
       </label>
       <label>Fecha de la relación * <input type="date" formControlName="date" /></label>
     </div>
-    @if (editing()) {
+    @if (readOnly()) {
+      <app-lock-notice [editable]="false" reason="La relación tiene una factura asociada." />
+    } @else if (editing()) {
       <p class="hint">El cliente y el número no se pueden cambiar. Las filas que quites se borran como viajes al guardar los cambios.</p>
     } @else {
       <p class="hint">El número de la relación es el siguiente consecutivo del cliente y lo asigna el sistema al guardar.</p>
@@ -23,7 +25,7 @@
     <div class="tablewrap">
       <table class="rows" formArrayName="rows">
         <thead>
-          <tr><th>Fecha</th><th>Volqueta</th><th>Obra</th><th>Tipo</th><th>Material</th><th>Recibo</th><th>Remisión</th><th>Unidad</th><th class="num">Cantidad</th><th class="num">Km</th><th class="num">Valor m³</th><th class="num">Total</th><th></th></tr>
+          <tr><th>Fecha</th><th>Volqueta</th><th>Obra</th><th>Tipo</th><th>Material</th><th>Recibo</th><th>Remisión</th><th>Unidad</th><th class="num">Cantidad</th>@if (hasKmRows()) { <th class="num">Km</th><th class="num">Tarifa</th> }<th class="num">Valor</th><th class="num">Total</th><th></th></tr>
         </thead>
         <tbody>
           @for (row of rows.controls; track row; let i = $index) {
@@ -62,23 +64,41 @@
                 </select>
               </td>
               <td><input type="number" step="0.01" formControlName="quantity" class="short" /></td>
-              <td><input type="number" step="0.01" formControlName="km" class="short" (change)="applyListPrice(i)" [attr.aria-label]="isKmRow(i) ? 'Km (obligatorio)' : 'Km'" /></td>
-              <td><input type="number" step="any" formControlName="pricePerM3" class="short" /></td>
+              @if (hasKmRows()) {
+                @if (isKmRow(i)) {
+                  <td><input type="number" step="0.01" formControlName="km" class="short" (change)="applyKmPrice(i)" aria-label="Km" /></td>
+                  <td><input type="number" step="any" formControlName="kmTariff" class="short" (change)="applyKmPrice(i)" aria-label="Tarifa por km" /></td>
+                } @else {
+                  <td></td>
+                  <td></td>
+                }
+              }
+              <td>
+                @if (isKmRow(i)) {
+                  <span class="num">{{ rows.at(i).getRawValue().pricePerM3 | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}/m³</span>
+                } @else if (isTripRow(i)) {
+                  <input type="number" step="any" formControlName="tripValue" class="short" aria-label="Valor del viaje" />
+                } @else {
+                  <input type="number" step="any" formControlName="pricePerM3" class="short" aria-label="Valor por m³" />
+                }
+              </td>
               <td class="num">{{ rowTotal(i) | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
-              <td class="actions"><button type="button" (click)="removeRow(i)" [disabled]="rows.length === 1">Quitar</button></td>
+              <td class="actions">@if (!readOnly()) { <button type="button" (click)="removeRow(i)" [disabled]="rows.length === 1">Quitar</button> }</td>
             </tr>
           }
         </tbody>
         <tfoot>
-          <tr><td colspan="11">{{ rows.length }} fila{{ rows.length === 1 ? '' : 's' }}</td><td class="num">{{ grandTotal() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td><td></td></tr>
+          <tr><td [attr.colspan]="hasKmRows() ? 12 : 10">{{ rows.length }} fila{{ rows.length === 1 ? '' : 's' }}</td><td class="num">{{ grandTotal() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td><td></td></tr>
         </tfoot>
       </table>
     </div>
 
     <div class="row">
-      <button type="button" (click)="addRow()">Agregar fila</button>
-      <button type="submit" class="primary" [disabled]="saving()">{{ saving() ? 'Guardando…' : editing() ? 'Guardar cambios' : 'Guardar relación' }}</button>
-      <button type="button" (click)="cancelForm()">Cancelar</button>
+      @if (!readOnly()) {
+        <button type="button" (click)="addRow()">Agregar fila</button>
+        <button type="submit" class="primary" [disabled]="saving()">{{ saving() ? 'Guardando…' : editing() ? 'Guardar cambios' : 'Guardar relación' }}</button>
+      }
+      <button type="button" (click)="cancelForm()">{{ readOnly() ? 'Cerrar' : 'Cancelar' }}</button>
     </div>
   </form>
 }
@@ -118,7 +138,7 @@
         </thead>
         <tbody>
           @for (item of list(); track item.statement.id) {
-            <tr>
+            <tr [appRowSelect]="item.statement.id === editing()?.id" (rowSelect)="onRowClick(item.statement)">
               <td>
                 @if (!item.statement.invoiceId) {
                   <input type="checkbox" [checked]="selected().includes(item.statement.id)" (change)="toggle(item.statement.id)" [attr.aria-label]="'Elegir la relación n.º ' + item.statement.number" />
@@ -142,13 +162,17 @@
                 />
               </td>
               <td class="actions">
-                <button type="button" (click)="exportExcel(item.statement)" [attr.aria-label]="'Descargar el Excel de la relación n.º ' + item.statement.number">Excel</button>
-                @if (item.statement.invoiceId) {
-                  <span class="hint">Quita la factura para borrarla</span>
-                } @else {
-                  <button type="button" (click)="startEdit(item.statement)" [attr.aria-label]="'Editar la relación n.º ' + item.statement.number">Editar</button>
-                  <app-confirm-button label="Eliminar" message="Se borrará la relación y también todos sus viajes. No se puede deshacer." (confirmed)="remove(item.statement)" />
-                }
+                <app-row-actions
+                  [subject]="'la relación n.º ' + item.statement.number"
+                  excel="enabled"
+                  [edit]="item.statement.invoiceId ? 'disabled' : 'enabled'"
+                  [delete]="item.statement.invoiceId ? 'disabled' : 'enabled'"
+                  reason="No se puede modificar ni eliminar: la relación tiene una factura asociada."
+                  deleteMessage="Se borrará la relación y también todos sus viajes. No se puede deshacer."
+                  (excelClicked)="exportExcel(item.statement)"
+                  (editClicked)="startEdit(item.statement)"
+                  (deleted)="remove(item.statement)"
+                />
               </td>
             </tr>
           }

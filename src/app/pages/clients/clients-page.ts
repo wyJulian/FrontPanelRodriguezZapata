@@ -5,28 +5,31 @@ import { DialogService } from '../../core/dialog/dialog.service';
 import { errorMessage } from '../../core/http/error-message';
 import { Client } from '../../entities/client/client';
 import { ClientApi } from '../../services/client.api';
-import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
+import { RowActions } from '../../shared/ui/row-actions/row-actions';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { ToastService } from '../../core/notification/toast.service';
+import { DeleteBlockApi } from '../../services/delete-block.api';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 const orNull = (value: string): string | null => value.trim() || null;
 
 @Component({
   selector: 'app-clients-page',
-  imports: [Skeleton, ReactiveFormsModule, PageHeader, ConfirmButton, RowSelect],
+  imports: [Skeleton, ReactiveFormsModule, PageHeader, RowActions, RowSelect],
   templateUrl: './clients-page.html',
   styleUrl: './clients-page.css',
 })
 export class ClientsPage implements OnInit {
   private readonly toast = inject(ToastService);
+  private readonly deleteBlockApi = inject(DeleteBlockApi);
   private readonly dialogs = inject(DialogService);
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(ClientApi);
 
   protected readonly clients = signal<Client[]>([]);
   protected readonly loading = signal(true);
+  protected readonly blocks = signal(new Map<number, string>());
   protected readonly selectedId = signal<number | null>(null);
   protected readonly editing = computed(
     () => this.clients().find((c) => c.id === this.selectedId()) ?? null,
@@ -47,6 +50,7 @@ export class ClientsPage implements OnInit {
   private async load(): Promise<void> {
     this.loading.set(true);
     try {
+      this.blocks.set(await firstValueFrom(this.deleteBlockApi.get('Client')));
       this.clients.set(await firstValueFrom(this.api.getAll()));
     } catch (err) {
       this.toast.error(errorMessage(err));

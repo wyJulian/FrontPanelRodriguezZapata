@@ -43,7 +43,7 @@
               <td>{{ client.phone ?? '—' }}</td>
               <td>{{ client.email ?? '—' }}</td>
               <td class="actions">
-                <app-confirm-button label="Eliminar" (confirmed)="remove(client)" />
+                <app-row-actions [delete]="blocks().has(client.id) ? 'disabled' : 'enabled'" [reason]="blocks().get(client.id) ?? ''" (deleted)="remove(client)" />
               </td>
             </tr>
           }

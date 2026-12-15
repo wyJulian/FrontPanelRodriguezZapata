@@ -6,25 +6,35 @@ import { firstValueFrom } from 'rxjs';
 import { DialogService } from '../../core/dialog/dialog.service';
 import { errorMessage } from '../../core/http/error-message';
 import { ToastService } from '../../core/notification/toast.service';
+import { DeleteBlockApi } from '../../services/delete-block.api';
 import { Client } from '../../entities/client/client';
 import { Material } from '../../entities/material/material';
 import { Worksite } from '../../entities/worksite/worksite';
 import { ClientApi } from '../../services/client.api';
 import { MaterialApi } from '../../services/material.api';
 import { WorksiteApi } from '../../services/worksite.api';
-import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
+import { RowActions } from '../../shared/ui/row-actions/row-actions';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 @Component({
   selector: 'app-materials-page',
-  imports: [Skeleton, ReactiveFormsModule, CurrencyPipe, DecimalPipe, PageHeader, ConfirmButton, RowSelect],
+  imports: [
+    Skeleton,
+    ReactiveFormsModule,
+    CurrencyPipe,
+    DecimalPipe,
+    PageHeader,
+    RowActions,
+    RowSelect,
+  ],
   templateUrl: './materials-page.html',
   styleUrl: './materials-page.css',
 })
 export class MaterialsPage implements OnInit {
   private readonly toast = inject(ToastService);
+  private readonly deleteBlockApi = inject(DeleteBlockApi);
   private readonly dialogs = inject(DialogService);
   private readonly fb = inject(FormBuilder);
   private readonly materialApi = inject(MaterialApi);
@@ -36,6 +46,7 @@ export class MaterialsPage implements OnInit {
   protected readonly materials = signal<Material[]>([]);
   protected readonly worksiteFilter = signal(0);
   protected readonly loading = signal(true);
+  protected readonly blocks = signal(new Map<number, string>());
   protected readonly editingId = signal<number | null>(null);
 
   protected readonly form = this.fb.group({
@@ -84,6 +95,7 @@ export class MaterialsPage implements OnInit {
   private async load(): Promise<void> {
     this.loading.set(true);
     try {
+      this.blocks.set(await firstValueFrom(this.deleteBlockApi.get('Material')));
       this.materials.set(
         await firstValueFrom(
           this.materialApi.getAll({ worksiteId: this.worksiteFilter() || undefined }),
@@ -122,7 +134,12 @@ export class MaterialsPage implements OnInit {
 
   protected startCreate(): void {
     this.editingId.set(0);
-    this.form.reset({ worksiteId: this.worksiteFilter(), name: '', densityTonsPerM3: null, pricePerM3: null });
+    this.form.reset({
+      worksiteId: this.worksiteFilter(),
+      name: '',
+      densityTonsPerM3: null,
+      pricePerM3: null,
+    });
   }
 
   protected startEdit(material: Material): void {

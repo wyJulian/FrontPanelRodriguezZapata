@@ -28,11 +28,17 @@
       </label>
       @if (chargeType() === 'km') {
         <label>Tarifa por km (por m³) * <input type="number" formControlName="kmTariff" step="any" /></label>
+        <label>Km del trayecto <input type="number" formControlName="defaultKm" step="0.01" /></label>
+      }
+      @if (chargeType() === 'trip') {
+        <label>Valor del viaje * <input type="number" formControlName="tripPrice" step="any" /></label>
       }
     </div>
     <p class="hint">
       @if (chargeType() === 'km') {
         Valor del m³ = km del viaje × tarifa por km. Total = m³ × ese valor.
+      } @else if (chargeType() === 'trip') {
+        Cada viaje vale lo mismo, sin importar el material ni los m³.
       } @else {
         Cada material de la obra tiene su valor por m³ (se registra en Materiales).
       }
@@ -70,10 +76,10 @@
               <td>{{ clientNames().get(worksite.clientId) ?? '—' }}</td>
               <td>{{ worksite.location ?? '—' }}</td>
               <td>{{ worksite.contact ?? '—' }}</td>
-              <td>{{ chargeLabels[worksite.chargeType] }}@if (worksite.chargeType === 'km' && worksite.kmTariff) { <span class="hint"> · {{ worksite.kmTariff | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}/km</span> }</td>
+              <td>{{ chargeLabels[worksite.chargeType] }}@if (worksite.chargeType === 'km' && worksite.kmTariff) { <span class="hint"> · {{ worksite.kmTariff | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}/km</span> }@if (worksite.chargeType === 'trip' && worksite.tripPrice) { <span class="hint"> · {{ worksite.tripPrice | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span> }</td>
               <td><span class="pill" [class.off]="worksite.status === 'finished'">{{ statusLabels[worksite.status] }}</span></td>
               <td class="actions">
-                <app-confirm-button label="Eliminar" (confirmed)="remove(worksite)" />
+                <app-row-actions [delete]="blocks().has(worksite.id) ? 'disabled' : 'enabled'" [reason]="blocks().get(worksite.id) ?? ''" (deleted)="remove(worksite)" />
               </td>
             </tr>
           }

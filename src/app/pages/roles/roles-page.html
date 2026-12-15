@@ -40,9 +40,7 @@
                 <td class="num">{{ role.userCount }}</td>
                 <td class="num">{{ role.isSystem ? 'Todas' : role.pageIds.length }}</td>
                 <td class="actions">
-                  @if (!role.isSystem) {
-                    <app-confirm-button label="Eliminar" message="Se eliminará el rol y sus permisos. Si tiene cuentas asignadas no se podrá eliminar." (confirmed)="remove(role)" />
-                  }
+                  <app-row-actions [delete]="blocks().has(role.id) ? 'disabled' : 'enabled'" [reason]="blocks().get(role.id) ?? ''" deleteMessage="Se eliminará el rol y sus permisos. Si tiene cuentas asignadas no se podrá eliminar." (deleted)="remove(role)" />
                 </td>
               </tr>
             }

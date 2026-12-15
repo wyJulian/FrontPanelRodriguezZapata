@@ -1,0 +1,3 @@
+:host { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px; vertical-align: middle; }
+.buttons { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; max-width: 320px; }
+.note { max-width: 240px; margin: 0; font-size: 12px; line-height: 1.3; text-align: right; white-space: normal; color: var(--muted); }

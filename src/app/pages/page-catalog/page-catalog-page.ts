@@ -7,22 +7,24 @@ import { Page } from '../../entities/page/page';
 import { Role } from '../../entities/role/role';
 import { PageApi } from '../../services/page.api';
 import { RoleApi } from '../../services/role.api';
-import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
+import { RowActions } from '../../shared/ui/row-actions/row-actions';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { ToastService } from '../../core/notification/toast.service';
+import { DeleteBlockApi } from '../../services/delete-block.api';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 const orNull = (value: string): string | null => value.trim() || null;
 
 @Component({
   selector: 'app-page-catalog-page',
-  imports: [Skeleton, ReactiveFormsModule, PageHeader, ConfirmButton, RowSelect],
+  imports: [Skeleton, ReactiveFormsModule, PageHeader, RowActions, RowSelect],
   templateUrl: './page-catalog-page.html',
   styleUrl: './page-catalog-page.css',
 })
 export class PageCatalogPage implements OnInit {
   private readonly toast = inject(ToastService);
+  private readonly deleteBlockApi = inject(DeleteBlockApi);
   private readonly dialogs = inject(DialogService);
   private readonly fb = inject(FormBuilder);
   private readonly pageApi = inject(PageApi);
@@ -31,6 +33,7 @@ export class PageCatalogPage implements OnInit {
   protected readonly pages = signal<Page[]>([]);
   protected readonly roles = signal<Role[]>([]);
   protected readonly loading = signal(true);
+  protected readonly blocks = signal(new Map<number, string>());
   protected readonly selectedId = signal<number | null>(null);
   protected readonly editing = computed(
     () => this.pages().find((p) => p.id === this.selectedId()) ?? null,
@@ -69,6 +72,7 @@ export class PageCatalogPage implements OnInit {
   private async load(): Promise<void> {
     this.loading.set(true);
     try {
+      this.blocks.set(await firstValueFrom(this.deleteBlockApi.get('Page')));
       const [pages, roles] = await Promise.all([
         firstValueFrom(this.pageApi.getAll()),
         firstValueFrom(this.roleApi.getAll()),

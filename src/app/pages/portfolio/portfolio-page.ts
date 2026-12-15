@@ -27,6 +27,7 @@ import { PdfApi } from '../../services/pdf.api';
 import { PdfAttachment } from '../../shared/ui/pdf-attachment/pdf-attachment';
 import { TripApi } from '../../services/trip.api';
 import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
+import { RowActions } from '../../shared/ui/row-actions/row-actions';
 import { Modal } from '../../shared/ui/modal/modal';
 import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
@@ -46,6 +47,7 @@ const orNull = (value: string): string | null => value.trim() || null;
     DatePipe,
     PageHeader,
     ConfirmButton,
+    RowActions,
     PdfAttachment,
     Modal,
     RowSelect,
@@ -359,7 +361,7 @@ export class PortfolioPage implements OnInit {
       this.toast.error(
         err instanceof Error && err.message === 'blocked'
           ? 'El navegador bloqueó la pestaña. Permite las ventanas emergentes de este sitio.'
-          : 'No se encontró el PDF en el servidor.',
+          : 'No se encontró el PDF.',
       );
     }
   }

@@ -2,7 +2,6 @@
 .layout .card { margin: 0; }
 .card h2 { margin-top: 0; }
 .namefield { max-width: 420px; margin-bottom: 14px; }
-.actions { white-space: nowrap; text-align: right; }
 .pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
 .pages label { display: flex; align-items: center; gap: 10px; padding: 8px 10px; font-weight: 500; background: var(--glass-in); border: 1px solid var(--hair); border-radius: 10px; }
 .pages input { width: auto; }

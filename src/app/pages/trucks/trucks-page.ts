@@ -7,10 +7,11 @@ import { DialogService } from '../../core/dialog/dialog.service';
 import { errorMessage } from '../../core/http/error-message';
 import { Truck, TruckInput } from '../../entities/truck/truck';
 import { TruckApi } from '../../services/truck.api';
-import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
+import { RowActions } from '../../shared/ui/row-actions/row-actions';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { ToastService } from '../../core/notification/toast.service';
+import { DeleteBlockApi } from '../../services/delete-block.api';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 type TextKey = Exclude<keyof TruckInput, 'isActive'>;
@@ -51,7 +52,13 @@ const SECTIONS: Section[] = [
       { key: 'serviceType', label: 'Servicio', hint: 'Público', max: 50 },
       { key: 'fuelType', label: 'Combustible', hint: 'Diésel', max: 30 },
       { key: 'axles', label: 'Ejes', type: 'select', options: ['4x2', '6x4'] },
-      { key: 'payloadTons', label: 'Capacidad (toneladas)', type: 'number', step: '0.01', hint: '14' },
+      {
+        key: 'payloadTons',
+        label: 'Capacidad (toneladas)',
+        type: 'number',
+        step: '0.01',
+        hint: '14',
+      },
       { key: 'engine', label: 'Motor', hint: 'Cummins ISX', max: 50 },
       { key: 'chassis', label: 'Chasis', hint: '3AKJHHDR1FSGX2345', max: 50 },
       { key: 'serialNumber', label: 'Serie', hint: '12345678', max: 50 },
@@ -65,7 +72,12 @@ const SECTIONS: Section[] = [
     fields: [
       { key: 'owner', label: 'Propietario', hint: 'Juan Pérez', max: 150 },
       { key: 'ownerIdNumber', label: 'CC / NIT', mode: 'numeric', hint: '1020304050', max: 30 },
-      { key: 'affiliatedCompany', label: 'Empresa afiliada', hint: 'Transportes Ejemplo S.A.S.', max: 150 },
+      {
+        key: 'affiliatedCompany',
+        label: 'Empresa afiliada',
+        hint: 'Transportes Ejemplo S.A.S.',
+        max: 150,
+      },
       { key: 'ownerPhone', label: 'Teléfono', type: 'tel', hint: '3101234567', max: 30 },
     ],
   },
@@ -77,7 +89,12 @@ const SECTIONS: Section[] = [
       { key: 'driverLicense', label: 'Licencia de conducción', hint: '1020304050', max: 30 },
       { key: 'driverLicenseCategory', label: 'Categoría', hint: 'C2', max: 10 },
       { key: 'driverPhone', label: 'Teléfono', type: 'tel', hint: '3101234567', max: 30 },
-      { key: 'driverEmergencyContact', label: 'Contacto de emergencia', hint: 'María Ramírez - 3207654321', max: 30 },
+      {
+        key: 'driverEmergencyContact',
+        label: 'Contacto de emergencia',
+        hint: 'María Ramírez - 3207654321',
+        max: 30,
+      },
     ],
   },
 ];
@@ -87,12 +104,20 @@ const KEYS = SECTIONS.flatMap((s) => s.fields.map((f) => f.key));
 
 @Component({
   selector: 'app-trucks-page',
-  imports: [Skeleton, ReactiveFormsModule, DecimalPipe, PageHeader, ConfirmButton, RowSelect],
+  imports: [
+    Skeleton,
+    ReactiveFormsModule,
+    DecimalPipe,
+    PageHeader,
+    RowActions,
+    RowSelect,
+  ],
   templateUrl: './trucks-page.html',
   styleUrl: './trucks-page.css',
 })
 export class TrucksPage implements OnInit {
   private readonly toast = inject(ToastService);
+  private readonly deleteBlockApi = inject(DeleteBlockApi);
   private readonly dialogs = inject(DialogService);
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(TruckApi);
@@ -101,6 +126,7 @@ export class TrucksPage implements OnInit {
   protected readonly sections = SECTIONS;
   protected readonly trucks = signal<Truck[]>([]);
   protected readonly loading = signal(true);
+  protected readonly blocks = signal(new Map<number, string>());
   protected readonly editingId = signal<number | null>(null);
 
   protected readonly active = new FormControl(true, { nonNullable: true });
@@ -118,6 +144,7 @@ export class TrucksPage implements OnInit {
   private async load(): Promise<void> {
     this.loading.set(true);
     try {
+      this.blocks.set(await firstValueFrom(this.deleteBlockApi.get('Truck')));
       this.trucks.set(await firstValueFrom(this.api.getAll()));
     } catch (err) {
       this.toast.error(errorMessage(err));

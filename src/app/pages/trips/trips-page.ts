@@ -7,7 +7,13 @@ import { DialogService } from '../../core/dialog/dialog.service';
 import { errorMessage } from '../../core/http/error-message';
 import { Client } from '../../entities/client/client';
 import { calcTrip, tripTotal } from '../../core/trip-calc';
-import { TRIP_TYPE_LABELS, TRIP_UNIT_LABELS, Trip, TripType, TripUnit } from '../../entities/trip/trip';
+import {
+  TRIP_TYPE_LABELS,
+  TRIP_UNIT_LABELS,
+  Trip,
+  TripType,
+  TripUnit,
+} from '../../entities/trip/trip';
 import { Truck } from '../../entities/truck/truck';
 import { Material } from '../../entities/material/material';
 import { Worksite } from '../../entities/worksite/worksite';
@@ -16,7 +22,8 @@ import { TripApi } from '../../services/trip.api';
 import { TruckApi } from '../../services/truck.api';
 import { MaterialApi } from '../../services/material.api';
 import { WorksiteApi } from '../../services/worksite.api';
-import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
+import { LockNotice } from '../../shared/ui/lock-notice/lock-notice';
+import { RowActions } from '../../shared/ui/row-actions/row-actions';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { ToastService } from '../../core/notification/toast.service';
@@ -33,8 +40,9 @@ const orNull = (value: string): string | null => value.trim() || null;
     DatePipe,
     DecimalPipe,
     PageHeader,
-    ConfirmButton,
+    RowActions,
     RowSelect,
+    LockNotice,
   ],
   templateUrl: './trips-page.html',
   styleUrl: './trips-page.css',
@@ -80,7 +88,9 @@ export class TripsPage implements OnInit {
     unit: ['m3' as TripUnit],
     quantity: [0, Validators.min(0.01)],
     km: [0],
-    pricePerM3: [0, Validators.min(0.01)],
+    kmTariff: [0],
+    pricePerM3: [0],
+    tripValue: [0],
   });
 
   protected readonly plates = computed(
@@ -159,12 +169,29 @@ export class TripsPage implements OnInit {
     return [trip.receiptNumber, trip.dispatchNote].filter((x) => x).join(' / ') || '—';
   }
 
+  protected readonly editingLinked = computed(() => {
+    const trip = this.trips().find((t) => t.id === this.editingId());
+    return !!trip && this.isLinked(trip);
+  });
+
   protected isLinked(trip: Trip): boolean {
     return trip.invoiceId !== null || trip.billingStatementId !== null;
   }
 
   protected isKmWorksite(): boolean {
     return this.selectedWorksiteRow()?.chargeType === 'km';
+  }
+
+  protected isTripWorksite(): boolean {
+    return this.selectedWorksiteRow()?.chargeType === 'trip';
+  }
+
+  protected applyKmPrice(): void {
+    if (!this.isKmWorksite()) return;
+    const v = this.form.getRawValue();
+    this.form.patchValue({
+      pricePerM3: Math.round(Number(v.km) * Number(v.kmTariff) * 100) / 100,
+    });
   }
 
   protected calc() {
@@ -176,7 +203,9 @@ export class TripsPage implements OnInit {
   }
 
   protected total(): number {
-    return tripTotal(this.calc().volume, this.form.getRawValue().pricePerM3);
+    const v = this.form.getRawValue();
+    if (this.isTripWorksite()) return Number(v.tripValue) || 0;
+    return tripTotal(this.calc().volume, v.pricePerM3);
   }
 
   private async canLeave(): Promise<boolean> {
@@ -228,7 +257,11 @@ export class TripsPage implements OnInit {
       unit: trip.unit,
       quantity: trip.quantity,
       km: trip.km ?? 0,
+      kmTariff: trip.km
+        ? Math.round((trip.pricePerM3 / trip.km) * 100) / 100
+        : (this.selectedWorksiteRow()?.kmTariff ?? 0),
       pricePerM3: trip.pricePerM3,
+      tripValue: trip.tripValue ?? this.selectedWorksiteRow()?.tripPrice ?? 0,
     });
     this.syncMaterial();
   }
@@ -241,14 +274,22 @@ export class TripsPage implements OnInit {
 
   protected changeClient(): void {
     this.selectedClient.set(Number(this.form.getRawValue().clientId));
-    this.form.patchValue({ worksiteId: 0, material: '', km: 0, pricePerM3: 0 });
+    this.form.patchValue({ worksiteId: 0, material: '', km: 0, kmTariff: 0, pricePerM3: 0, tripValue: 0 });
     this.selectedWorksite.set(0);
     this.syncMaterial();
   }
 
   protected changeWorksite(): void {
     this.selectedWorksite.set(Number(this.form.getRawValue().worksiteId));
-    this.form.patchValue({ material: '', km: 0, pricePerM3: 0 });
+    const worksite = this.selectedWorksiteRow();
+    this.form.patchValue({
+      material: '',
+      km: worksite?.defaultKm ?? 0,
+      kmTariff: worksite?.kmTariff ?? 0,
+      pricePerM3: 0,
+      tripValue: worksite?.tripPrice ?? 0,
+    });
+    this.applyKmPrice();
     this.syncMaterial();
   }
 
@@ -266,6 +307,7 @@ export class TripsPage implements OnInit {
   }
 
   protected applyListPrice(): void {
+    if (this.isKmWorksite()) return this.applyKmPrice();
     const price = this.calc().defaultPrice;
     if (price !== undefined) this.form.patchValue({ pricePerM3: price });
   }
@@ -279,8 +321,14 @@ export class TripsPage implements OnInit {
     const v = this.form.getRawValue();
     if (this.isKmWorksite() && !(Number(v.km) > 0))
       return this.toast.error('Esta obra se cobra por km: escribe los km del viaje.');
+    if (this.isTripWorksite() && !(Number(v.tripValue) > 0))
+      return this.toast.error('Escribe el valor del viaje, mayor que cero.');
+    if (!this.isTripWorksite() && !(Number(v.pricePerM3) > 0))
+      return this.toast.error('Escribe el valor por m³, mayor que cero.');
     if (this.calc().volume <= 0)
-      return this.toast.error('El material no tiene densidad: regístrala en Materiales para usar toneladas.');
+      return this.toast.error(
+        'El material no tiene densidad: regístrala en Materiales para usar toneladas.',
+      );
     const input = {
       date: v.date,
       truckId: Number(v.truckId),
@@ -295,7 +343,8 @@ export class TripsPage implements OnInit {
       unit: v.unit,
       quantity: Number(v.quantity),
       km: Number(v.km) > 0 ? Number(v.km) : null,
-      pricePerM3: Number(v.pricePerM3),
+      pricePerM3: this.isTripWorksite() ? 0 : Number(v.pricePerM3),
+      tripValue: this.isTripWorksite() ? Number(v.tripValue) : null,
     };
 
     const id = this.editingId();

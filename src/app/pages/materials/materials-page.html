@@ -58,7 +58,7 @@
               <td class="num">{{ material.densityTonsPerM3 === null ? 'Sin densidad' : (material.densityTonsPerM3 | number: '1.0-3') }}</td>
               <td class="num">{{ material.pricePerM3 === null ? '—' : (material.pricePerM3 | currency: 'COP' : 'symbol-narrow' : '1.0-2') }}</td>
               <td class="actions">
-                <app-confirm-button label="Eliminar" (confirmed)="remove(material)" />
+                <app-row-actions [delete]="blocks().has(material.id) ? 'disabled' : 'enabled'" [reason]="blocks().get(material.id) ?? ''" (deleted)="remove(material)" />
               </td>
             </tr>
           }

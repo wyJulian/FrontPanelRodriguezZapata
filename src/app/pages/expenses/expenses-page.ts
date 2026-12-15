@@ -11,17 +11,32 @@ import { Worksite } from '../../entities/worksite/worksite';
 import { ExpenseApi } from '../../services/expense.api';
 import { TruckApi } from '../../services/truck.api';
 import { WorksiteApi } from '../../services/worksite.api';
-import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
+import { RowActions } from '../../shared/ui/row-actions/row-actions';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { ToastService } from '../../core/notification/toast.service';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 const orNull = (value: string): string | null => value.trim() || null;
+const numberOrNull = (value: number | null): number | null =>
+  value === null || String(value) === '' ? null : Number(value);
+const partsTotal = (parts: {
+  subtotal: number | null;
+  tax: number | null;
+  withholding: number | null;
+  creditNote: number | null;
+}): number =>
+  Math.round(
+    (Number(parts.subtotal) +
+      Number(parts.tax) -
+      Number(parts.withholding) -
+      Number(parts.creditNote)) *
+      100,
+  ) / 100;
 
 @Component({
   selector: 'app-expenses-page',
-  imports: [Skeleton, ReactiveFormsModule, CurrencyPipe, DatePipe, PageHeader, ConfirmButton, RowSelect],
+  imports: [Skeleton, ReactiveFormsModule, CurrencyPipe, DatePipe, PageHeader, RowActions, RowSelect],
   templateUrl: './expenses-page.html',
   styleUrl: './expenses-page.css',
 })
@@ -51,7 +66,13 @@ export class ExpensesPage implements OnInit {
     category: ['Combustible', Validators.required],
     description: [''],
     supplier: [''],
-    amount: [0, Validators.min(1)],
+    receiptNumber: [''],
+    paymentMethod: [''],
+    subtotal: [null as number | null],
+    tax: [null as number | null],
+    withholding: [null as number | null],
+    creditNote: [null as number | null],
+    amount: [null as number | null],
     worksiteId: [0],
   });
 
@@ -129,7 +150,6 @@ export class ExpensesPage implements OnInit {
     this.form.reset({
       date: todayIso(),
       category: 'Combustible',
-      truckId: Math.max(this.truckFilter(), 0),
     });
   }
 
@@ -141,23 +161,40 @@ export class ExpensesPage implements OnInit {
       category: expense.category,
       description: expense.description ?? '',
       supplier: expense.supplier ?? '',
-      amount: expense.amount,
+      receiptNumber: expense.receiptNumber ?? '',
+      paymentMethod: expense.paymentMethod ?? '',
+      subtotal: expense.subtotal,
+      tax: expense.tax,
+      withholding: expense.withholding,
+      creditNote: expense.creditNote,
+      amount: partsTotal(expense) === expense.amount ? null : expense.amount,
       worksiteId: expense.worksiteId ?? 0,
     });
   }
 
-  protected async save(): Promise<void> {
-    if (this.form.invalid)
-      return this.toast.error('Completa la fecha, la categoría y un valor mayor que cero.');
+  protected computedTotal(): number {
+    return partsTotal(this.form.getRawValue());
+  }
 
+  protected async save(): Promise<void> {
     const v = this.form.getRawValue();
+    const amount = numberOrNull(v.amount) ?? this.computedTotal();
+    if (this.form.invalid || !(amount > 0))
+      return this.toast.error('Completa la fecha, la categoría y un total mayor que cero.');
+
     const input = {
       date: v.date,
       truckId: Number(v.truckId) || null,
       category: v.category.trim(),
       description: orNull(v.description),
       supplier: orNull(v.supplier),
-      amount: Number(v.amount),
+      receiptNumber: orNull(v.receiptNumber),
+      paymentMethod: orNull(v.paymentMethod),
+      subtotal: numberOrNull(v.subtotal),
+      tax: numberOrNull(v.tax),
+      withholding: numberOrNull(v.withholding),
+      creditNote: numberOrNull(v.creditNote),
+      amount,
       worksiteId: Number(v.worksiteId) || null,
     };
 

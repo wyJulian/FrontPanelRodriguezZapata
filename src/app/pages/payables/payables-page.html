@@ -14,7 +14,7 @@
       <label>Fecha de la compra * <input type="date" formControlName="date" /></label>
       <label>Proveedor * <input type="text" formControlName="supplier" maxlength="150" placeholder="Taller Mecánico Los Andes" /></label>
       <label>N.º de factura del proveedor <input type="text" formControlName="supplierInvoice" maxlength="50" placeholder="FV-1234" /></label>
-      <label>Valor * <input type="number" step="any" formControlName="amount" /></label>
+      <label>Valor * <input type="number" step="any" formControlName="amount" />@if (form.controls.amount.disabled) { <span class="hint">No se puede cambiar el valor: ya tiene pagos.</span> }</label>
       <label>Plazo (días) <input type="number" formControlName="termDays" /></label>
       <label>Categoría *
         <input type="text" formControlName="category" maxlength="100" placeholder="Mantenimiento" list="payable-categories" autocomplete="off" />
@@ -108,12 +108,9 @@
                 </span>
               </td>
               <td class="actions">
-                @if (row.state === 'paid') {
-                  <span class="hint">Pagada el {{ row.payable.paidDate | date: 'dd/MM/yyyy' }}</span>
-                } @else {
-                  <button type="button" class="primary" (click)="startPay(row.payable)">Pagar</button>
-                }
-                <app-confirm-button label="Eliminar" (confirmed)="remove(row.payable)" />
+                <app-row-actions delete="enabled" [note]="row.state === 'paid' ? 'Pagada' + (row.payable.paidDate ? ' el ' + (row.payable.paidDate | date: 'dd/MM/yyyy') : '') + ': ya no se puede pagar.' : ''" (deleted)="remove(row.payable)">
+                  <button type="button" class="primary" [disabled]="row.state === 'paid'" (click)="startPay(row.payable)">Pagar</button>
+                </app-row-actions>
               </td>
             </tr>
           }

@@ -44,6 +44,7 @@ export interface Trip {
   km: number | null;
   volumeM3: number;
   pricePerM3: number;
+  tripValue: number | null;
   isManualPrice: boolean;
   total: number;
   createdDate: string;
@@ -65,4 +66,5 @@ export interface TripInput {
   quantity: number;
   km: number | null;
   pricePerM3: number;
+  tripValue: number | null;
 }

@@ -17,7 +17,12 @@ export class RowSelect {
 
   protected pick(event: Event): void {
     const target = event.target as HTMLElement;
-    if (target.closest('button, a, input, select, textarea, label, app-confirm-button')) return;
+    if (
+      target.closest(
+        'button, a, input, select, textarea, label, app-confirm-button, app-row-actions',
+      )
+    )
+      return;
     this.rowSelect.emit();
   }
 }

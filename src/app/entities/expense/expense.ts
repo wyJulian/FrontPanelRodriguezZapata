@@ -7,6 +7,12 @@ export interface Expense {
   category: string;
   description: string | null;
   supplier: string | null;
+  receiptNumber: string | null;
+  paymentMethod: string | null;
+  subtotal: number | null;
+  tax: number | null;
+  withholding: number | null;
+  creditNote: number | null;
   amount: number;
   worksiteId: number | null;
   createdDate: string;
@@ -19,6 +25,12 @@ export interface ExpenseInput {
   category: string;
   description: string | null;
   supplier: string | null;
+  receiptNumber: string | null;
+  paymentMethod: string | null;
+  subtotal: number | null;
+  tax: number | null;
+  withholding: number | null;
+  creditNote: number | null;
   amount: number;
   worksiteId: number | null;
 }

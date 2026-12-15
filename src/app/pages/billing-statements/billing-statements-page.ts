@@ -31,7 +31,7 @@ import {
 } from '../../entities/trip/trip';
 import { Truck } from '../../entities/truck/truck';
 import { Material } from '../../entities/material/material';
-import { Worksite } from '../../entities/worksite/worksite';
+import { ChargeType, Worksite } from '../../entities/worksite/worksite';
 import { BillingStatementApi, PortfolioApi } from '../../services/billing.api';
 import { ClientApi } from '../../services/client.api';
 import { PdfApi } from '../../services/pdf.api';
@@ -40,7 +40,9 @@ import { TripApi } from '../../services/trip.api';
 import { TruckApi } from '../../services/truck.api';
 import { MaterialApi } from '../../services/material.api';
 import { WorksiteApi } from '../../services/worksite.api';
-import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
+import { LockNotice } from '../../shared/ui/lock-notice/lock-notice';
+import { RowActions } from '../../shared/ui/row-actions/row-actions';
+import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { ToastService } from '../../core/notification/toast.service';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
@@ -56,7 +58,9 @@ const orNull = (value: string): string | null => value.trim() || null;
     DatePipe,
     DecimalPipe,
     PageHeader,
-    ConfirmButton,
+    RowActions,
+    RowSelect,
+    LockNotice,
     PdfAttachment,
   ],
   templateUrl: './billing-statements-page.html',
@@ -164,7 +168,9 @@ export class BillingStatementsPage implements OnInit {
       unit: [(previous?.['unit'] as TripUnit) ?? ('m3' as TripUnit)],
       quantity: [(previous?.['quantity'] as number) ?? 0, Validators.min(0.01)],
       km: [(previous?.['km'] as number | null) ?? 0],
-      pricePerM3: [(previous?.['pricePerM3'] as number) ?? 0, Validators.min(0.01)],
+      kmTariff: [(previous?.['kmTariff'] as number) ?? 0],
+      pricePerM3: [(previous?.['pricePerM3'] as number) ?? 0],
+      tripValue: [(previous?.['tripValue'] as number | null) ?? 0],
     });
     if (!row.controls.worksiteId.value) row.controls.material.disable();
     return row;
@@ -208,7 +214,7 @@ export class BillingStatementsPage implements OnInit {
 
   protected startCompose(): void {
     this.editing.set(null);
-    this.form.controls.clientId.enable();
+    this.form.enable();
     this.selectedClient.set(this.clientFilter());
     this.form.reset({ clientId: this.clientFilter(), date: todayIso() });
     this.rows.clear();
@@ -220,7 +226,7 @@ export class BillingStatementsPage implements OnInit {
   protected startEdit(statement: BillingStatement): void {
     this.editing.set(statement);
     this.selectedClient.set(statement.clientId);
-    this.form.controls.clientId.enable();
+    this.form.enable();
     this.form.reset({
       clientId: statement.clientId,
       date: statement.date,
@@ -231,9 +237,25 @@ export class BillingStatementsPage implements OnInit {
       .filter((t) => t.billingStatementId === statement.id)
       .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
     for (const trip of own)
-      this.rows.push(this.newRow({ ...trip, worksiteId: trip.worksiteId ?? 0 }));
+      this.rows.push(
+        this.newRow({
+          ...trip,
+          worksiteId: trip.worksiteId ?? 0,
+          kmTariff: trip.km
+            ? Math.round((trip.pricePerM3 / trip.km) * 100) / 100
+            : (this.worksiteById(trip.worksiteId)?.kmTariff ?? 0),
+          tripValue: trip.tripValue ?? this.worksiteById(trip.worksiteId)?.tripPrice ?? 0,
+        }),
+      );
+    if (statement.invoiceId) this.form.disable();
     this.composing.set(true);
     this.focusForm();
+  }
+
+  protected readonly readOnly = computed(() => !!this.editing()?.invoiceId);
+
+  protected onRowClick(statement: BillingStatement): void {
+    if (this.editing()?.id !== statement.id) this.startEdit(statement);
   }
 
   protected cancelForm(): void {
@@ -270,13 +292,21 @@ export class BillingStatementsPage implements OnInit {
 
   private clearWorksite(index: number): void {
     const row = this.rows.at(index);
-    row.patchValue({ worksiteId: 0, material: '', km: 0, pricePerM3: 0 });
+    row.patchValue({ worksiteId: 0, material: '', km: 0, kmTariff: 0, pricePerM3: 0, tripValue: 0 });
     row.get('material')?.disable();
   }
 
   protected changeWorksite(index: number): void {
     const row = this.rows.at(index);
-    row.patchValue({ material: '', km: 0, pricePerM3: 0 });
+    const worksite = this.worksiteById(Number(row.getRawValue().worksiteId));
+    row.patchValue({
+      material: '',
+      km: worksite?.defaultKm ?? 0,
+      kmTariff: worksite?.kmTariff ?? 0,
+      pricePerM3: 0,
+      tripValue: worksite?.tripPrice ?? 0,
+    });
+    this.applyKmPrice(index);
     if (Number(row.getRawValue().worksiteId) > 0) row.get('material')?.enable();
     else row.get('material')?.disable();
   }
@@ -298,14 +328,36 @@ export class BillingStatementsPage implements OnInit {
     if (truck && row.getRawValue().unit === 'm3') row.patchValue({ quantity: truck.bedCapacityM3 });
   }
 
+  private worksiteById(id: number | null): Worksite | undefined {
+    return this.worksites().find((w) => w.id === id);
+  }
+
+  private chargeTypeOf(index: number): ChargeType | undefined {
+    return this.worksiteById(Number(this.rows.at(index).getRawValue().worksiteId))?.chargeType;
+  }
+
   protected isKmRow(index: number): boolean {
-    const { worksiteId } = this.rows.at(index).getRawValue();
-    return this.worksites().find((w) => w.id === Number(worksiteId))?.chargeType === 'km';
+    return this.chargeTypeOf(index) === 'km';
+  }
+
+  protected isTripRow(index: number): boolean {
+    return this.chargeTypeOf(index) === 'trip';
+  }
+
+  protected hasKmRows(): boolean {
+    return this.rows.controls.some((_row, i) => this.isKmRow(i));
+  }
+
+  protected applyKmPrice(index: number): void {
+    if (!this.isKmRow(index)) return;
+    const row = this.rows.at(index);
+    const { km, kmTariff } = row.getRawValue();
+    row.patchValue({ pricePerM3: Math.round(Number(km) * Number(kmTariff) * 100) / 100 });
   }
 
   protected calc(index: number) {
     const r = this.rows.at(index).getRawValue();
-    const worksite = this.worksites().find((w) => w.id === Number(r.worksiteId));
+    const worksite = this.worksiteById(Number(r.worksiteId));
     const material = this.materials().find(
       (p) =>
         p.worksiteId === Number(r.worksiteId) &&
@@ -315,12 +367,15 @@ export class BillingStatementsPage implements OnInit {
   }
 
   protected applyListPrice(index: number): void {
+    if (this.isKmRow(index)) return this.applyKmPrice(index);
     const price = this.calc(index).defaultPrice;
     if (price !== undefined) this.rows.at(index).patchValue({ pricePerM3: price });
   }
 
   protected rowTotal(index: number): number {
-    return tripTotal(this.calc(index).volume, this.rows.at(index).getRawValue().pricePerM3);
+    const r = this.rows.at(index).getRawValue();
+    if (this.isTripRow(index)) return Number(r.tripValue) || 0;
+    return tripTotal(this.calc(index).volume, r.pricePerM3);
   }
 
   protected grandTotal(): number {
@@ -336,6 +391,9 @@ export class BillingStatementsPage implements OnInit {
         'Cada fila necesita fecha, volqueta, obra, material, cantidad y valor.',
       );
     for (let i = 0; i < this.rows.length; i++) {
+      const r = this.rows.at(i).getRawValue();
+      if (!(Number(this.isTripRow(i) ? r.tripValue : r.pricePerM3) > 0))
+        return this.toast.error(`La fila ${i + 1}: falta el valor.`);
       if (this.isKmRow(i) && !(Number(this.rows.at(i).getRawValue().km) > 0))
         return this.toast.error(`La fila ${i + 1} es de una obra por km: escribe los km.`);
       if (this.calc(i).volume <= 0)
@@ -363,7 +421,8 @@ export class BillingStatementsPage implements OnInit {
           unit: r.unit,
           quantity: Number(r.quantity),
           km: Number(r.km) > 0 ? Number(r.km) : null,
-          pricePerM3: Number(r.pricePerM3),
+          pricePerM3: this.isTripRow(i) ? 0 : Number(r.pricePerM3),
+          tripValue: this.isTripRow(i) ? Number(r.tripValue) : null,
         };
       }),
     };
@@ -391,11 +450,14 @@ export class BillingStatementsPage implements OnInit {
       .sort((a, b) => a.number - b.number),
   );
 
-  protected readonly mergeIssue = computed(() =>
-    new Set(this.chosen().map((s) => s.clientId)).size > 1
-      ? 'Solo se pueden unir relaciones del mismo cliente.'
-      : null,
-  );
+  protected readonly mergeIssue = computed(() => {
+    if (new Set(this.chosen().map((s) => s.clientId)).size > 1)
+      return 'Solo se pueden unir relaciones del mismo cliente.';
+    const withPdf = this.chosen().filter((s) => s.hasPdf);
+    return withPdf.length
+      ? `Para unir, quita primero el PDF de la relación n.º ${withPdf.map((s) => s.number).join(', ')} y adjunta uno nuevo a la relación unida.`
+      : null;
+  });
 
   protected toggle(id: number): void {
     this.selected.update((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
@@ -406,7 +468,7 @@ export class BillingStatementsPage implements OnInit {
     if (!target || others.length === 0 || this.mergeIssue()) return;
     const names = others.map((s) => `n.º ${s.number}`).join(', ');
     const accepted = await this.dialogs.confirm(
-      `Los viajes de las relaciones ${names} pasarán a la n.º ${target.number} y esas relaciones se borrarán junto con su PDF. No se puede deshacer.`,
+      `Los viajes de las relaciones ${names} pasarán a la n.º ${target.number} y esas relaciones se borrarán. Después adjunta el PDF nuevo a la n.º ${target.number}. No se puede deshacer.`,
       'Unir relaciones',
       true,
       `Unir en la relación n.º ${target.number}`,
@@ -465,7 +527,7 @@ export class BillingStatementsPage implements OnInit {
       this.toast.error(
         err instanceof Error && err.message === 'blocked'
           ? 'El navegador bloqueó la pestaña. Permite las ventanas emergentes de este sitio.'
-          : 'No se encontró el PDF en el servidor.',
+          : 'No se encontró el PDF.',
       );
     }
   }

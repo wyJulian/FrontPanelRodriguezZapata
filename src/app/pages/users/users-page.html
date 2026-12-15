@@ -54,7 +54,9 @@
               <td><span class="pill" [class.off]="!user.isActive">{{ user.isActive ? 'Activa' : 'Inactiva' }}</span></td>
               <td>{{ user.lastLoginDate ? (user.lastLoginDate | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
               <td class="actions">
-                <button type="button" (click)="startReset(user)">Contraseña</button>
+                <app-row-actions [note]="user.id === auth.user()?.id ? 'Es tu cuenta: cambia la contraseña desde «Mi cuenta».' : ''">
+                  <button type="button" [disabled]="user.id === auth.user()?.id" (click)="startReset(user)">Contraseña</button>
+                </app-row-actions>
               </td>
             </tr>
             @if (resettingId() === user.id) {

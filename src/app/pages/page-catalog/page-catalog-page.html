@@ -36,7 +36,7 @@
               <td>{{ page.description ?? '—' }}</td>
               <td>{{ rolesByPage().get(page.id)?.join(', ') }}</td>
               <td class="actions">
-                <app-confirm-button label="Eliminar" message="Se quitará la página del catálogo. Si algún rol la tiene asignada no se podrá eliminar." (confirmed)="remove(page)" />
+                <app-row-actions [delete]="blocks().has(page.id) ? 'disabled' : 'enabled'" [reason]="blocks().get(page.id) ?? ''" deleteMessage="Se quitará la página del catálogo. Si algún rol la tiene asignada no se podrá eliminar." (deleted)="remove(page)" />
               </td>
             </tr>
           }

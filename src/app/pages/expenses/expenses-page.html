@@ -5,29 +5,25 @@
   <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
     <h2>{{ editingId() ? 'Editar gasto' : 'Nuevo gasto' }}</h2>
     <div class="grid">
+      <label>N.º de comprobante <input type="text" formControlName="receiptNumber" maxlength="50" placeholder="1234" /></label>
       <label>Fecha * <input type="date" formControlName="date" /></label>
-      <label>Volqueta
-        <select formControlName="truckId">
-          <option [ngValue]="0">General (sin volqueta)</option>
-          @for (truck of trucks(); track truck.id) { <option [ngValue]="truck.id">{{ truck.licensePlate }}</option> }
-        </select>
-      </label>
+      <label>Forma de pago <input type="text" formControlName="paymentMethod" maxlength="50" placeholder="Efectivo" /></label>
+      <label>Nombre o razón social <input type="text" formControlName="supplier" maxlength="150" placeholder="Estación de servicio El Cruce" /></label>
       <label>Categoría *
         <input type="text" formControlName="category" maxlength="100" placeholder="Combustible" list="categories" autocomplete="off" />
         <datalist id="categories">
           @for (category of categories; track category) { <option [value]="category"></option> }
         </datalist>
       </label>
-      <label>Valor * <input type="number" step="any" formControlName="amount" /></label>
-      <label>Proveedor <input type="text" formControlName="supplier" maxlength="150" placeholder="Estación de servicio El Cruce" /></label>
-      <label>Obra
-        <select formControlName="worksiteId">
-          <option [ngValue]="0">Sin obra</option>
-          @for (worksite of worksites(); track worksite.id) { <option [ngValue]="worksite.id">{{ worksite.name }}</option> }
-        </select>
-      </label>
     </div>
-    <label class="wide">Descripción <input type="text" formControlName="description" maxlength="500" placeholder="Tanqueo de 40 galones" /></label>
+    <label class="wide">Concepto <input type="text" formControlName="description" maxlength="500" placeholder="Repuestos varios" /></label>
+    <div class="grid">
+      <label>Subtotal <input type="number" step="any" min="0" formControlName="subtotal" /></label>
+      <label>IVA <input type="number" step="any" min="0" formControlName="tax" /></label>
+      <label>Retención <input type="number" step="any" min="0" formControlName="withholding" /></label>
+      <label>Nota crédito <input type="number" step="any" min="0" formControlName="creditNote" /></label>
+      <label>Total (COP) * <input type="number" step="any" formControlName="amount" [placeholder]="computedTotal() > 0 ? (computedTotal() | currency: 'COP' : 'symbol-narrow' : '1.0-2') : 'Vacío = se calcula'" /></label>
+    </div>
     <div class="row">
       <button type="submit" class="primary">Guardar</button>
       <button type="button" (click)="cancel()">Cancelar</button>
@@ -75,7 +71,7 @@
               <td>{{ expense.supplier ?? '—' }}</td>
               <td class="num"><strong>{{ expense.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></td>
               <td class="actions">
-                <app-confirm-button label="Eliminar" (confirmed)="remove(expense)" />
+                <app-row-actions delete="enabled" (deleted)="remove(expense)" />
               </td>
             </tr>
           }

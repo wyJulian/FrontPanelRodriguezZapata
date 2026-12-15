@@ -1,0 +1,2 @@
+.lock { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--warn); border-radius: 6px; background: var(--glass-in); font-size: 13px; line-height: 1.4; color: var(--muted); }
+.lock strong { color: var(--fg); }

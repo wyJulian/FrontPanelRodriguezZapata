@@ -15,22 +15,31 @@ import {
 } from '../../entities/worksite/worksite';
 import { ClientApi } from '../../services/client.api';
 import { WorksiteApi } from '../../services/worksite.api';
-import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
+import { RowActions } from '../../shared/ui/row-actions/row-actions';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { ToastService } from '../../core/notification/toast.service';
+import { DeleteBlockApi } from '../../services/delete-block.api';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 const orNull = (value: string): string | null => value.trim() || null;
 
 @Component({
   selector: 'app-worksites-page',
-  imports: [Skeleton, ReactiveFormsModule, CurrencyPipe, PageHeader, ConfirmButton, RowSelect],
+  imports: [
+    Skeleton,
+    ReactiveFormsModule,
+    CurrencyPipe,
+    PageHeader,
+    RowActions,
+    RowSelect,
+  ],
   templateUrl: './worksites-page.html',
   styleUrl: './worksites-page.css',
 })
 export class WorksitesPage implements OnInit {
   private readonly toast = inject(ToastService);
+  private readonly deleteBlockApi = inject(DeleteBlockApi);
   private readonly dialogs = inject(DialogService);
   private readonly fb = inject(FormBuilder);
   private readonly worksiteApi = inject(WorksiteApi);
@@ -45,6 +54,7 @@ export class WorksitesPage implements OnInit {
   protected readonly worksites = signal<Worksite[]>([]);
   protected readonly clientFilter = signal(0);
   protected readonly loading = signal(true);
+  protected readonly blocks = signal(new Map<number, string>());
   protected readonly editingId = signal<number | null>(null);
 
   protected readonly clientNames = computed(
@@ -61,6 +71,8 @@ export class WorksitesPage implements OnInit {
     status: ['active' as WorksiteStatus],
     chargeType: ['material' as ChargeType],
     kmTariff: [0],
+    defaultKm: [0],
+    tripPrice: [0],
   });
 
   protected readonly chargeType = toSignal(this.form.controls.chargeType.valueChanges, {
@@ -84,6 +96,7 @@ export class WorksitesPage implements OnInit {
   private async load(): Promise<void> {
     this.loading.set(true);
     try {
+      this.blocks.set(await firstValueFrom(this.deleteBlockApi.get('Worksite')));
       this.worksites.set(
         await firstValueFrom(
           this.worksiteApi.getAll({ clientId: this.clientFilter() || undefined }),
@@ -122,7 +135,14 @@ export class WorksitesPage implements OnInit {
 
   protected startCreate(): void {
     this.editingId.set(0);
-    this.form.reset({ clientId: this.clientFilter(), status: 'active', chargeType: 'material', kmTariff: 0 });
+    this.form.reset({
+      clientId: this.clientFilter(),
+      status: 'active',
+      chargeType: 'material',
+      kmTariff: 0,
+      defaultKm: 0,
+      tripPrice: 0,
+    });
   }
 
   protected startEdit(worksite: Worksite): void {
@@ -137,6 +157,8 @@ export class WorksitesPage implements OnInit {
       status: worksite.status,
       chargeType: worksite.chargeType,
       kmTariff: worksite.kmTariff ?? 0,
+      defaultKm: worksite.defaultKm ?? 0,
+      tripPrice: worksite.tripPrice ?? 0,
     });
   }
 
@@ -148,6 +170,8 @@ export class WorksitesPage implements OnInit {
     const v = this.form.getRawValue();
     if (v.chargeType === 'km' && !(Number(v.kmTariff) > 0))
       return this.toast.error('Escribe la tarifa por km, mayor que cero.');
+    if (v.chargeType === 'trip' && !(Number(v.tripPrice) > 0))
+      return this.toast.error('Escribe el valor del viaje, mayor que cero.');
     const input = {
       clientId: Number(v.clientId),
       name: v.name.trim(),
@@ -158,6 +182,8 @@ export class WorksitesPage implements OnInit {
       status: v.status,
       chargeType: v.chargeType,
       kmTariff: v.chargeType === 'km' ? Number(v.kmTariff) : null,
+      defaultKm: v.chargeType === 'km' && Number(v.defaultKm) > 0 ? Number(v.defaultKm) : null,
+      tripPrice: v.chargeType === 'trip' ? Number(v.tripPrice) : null,
     };
     const id = this.editingId();
     try {

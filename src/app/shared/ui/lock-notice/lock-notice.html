@@ -1,0 +1,6 @@
+@if (reason()) {
+  <p class="lock" role="status">
+    @if (!editable()) { <strong>No se puede modificar ni eliminar.</strong> }
+    {{ reason() }}
+  </p>
+}

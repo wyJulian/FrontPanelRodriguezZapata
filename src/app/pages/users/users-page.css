@@ -1,5 +1,4 @@
 .card h2 { margin-top: 0; }
-.actions { white-space: nowrap; text-align: right; }
 .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .fieldlabel { font-size: 13px; font-weight: 500; color: var(--muted); }
 .check { display: inline-flex; flex-direction: row; gap: 6px; align-items: center; margin-bottom: 14px; }

@@ -1,4 +1,3 @@
-.actions { white-space: nowrap; text-align: right; }
 .kpis { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .kpi { display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .kpi .label { font-size: 13px; font-weight: 500; color: var(--muted); }

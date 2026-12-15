@@ -14,9 +14,9 @@ export function errorMessage(
   fallback = 'No se pudo completar la operación. Inténtalo de nuevo.',
 ): string {
   if (!(err instanceof HttpErrorResponse)) return fallback;
-  if (err.status === 0) return 'No hay conexión con el servidor.';
+  if (err.status === 0) return 'Se perdió la conexión. Revisa tu internet e inténtalo de nuevo.';
   if (relatedRecordsMessage(err)) return '';
-  if (err.status >= 500) return 'El servidor tuvo un problema. Inténtalo de nuevo en un momento.';
+  if (err.status >= 500) return 'Algo salió mal. Inténtalo de nuevo en un momento.';
 
   const body = err.error;
   if (typeof body === 'string' && body) return body;

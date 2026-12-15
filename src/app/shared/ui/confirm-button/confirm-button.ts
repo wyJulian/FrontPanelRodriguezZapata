@@ -12,6 +12,7 @@ export class ConfirmButton {
   readonly label = input.required<string>();
   readonly message = input('El registro se eliminará y no se puede deshacer.');
   readonly danger = input(true);
+  readonly disabled = input(false);
   readonly confirmed = output<void>();
 
   protected async click(): Promise<void> {

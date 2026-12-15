@@ -12,13 +12,15 @@ import { MultiSelect } from '../../shared/ui/multi-select/multi-select';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { ToastService } from '../../core/notification/toast.service';
+import { AuthStore } from '../../core/auth/auth.store';
+import { RowActions } from '../../shared/ui/row-actions/row-actions';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 
 const orNull = (value: string): string | null => value.trim() || null;
 
 @Component({
   selector: 'app-users-page',
-  imports: [Skeleton, ReactiveFormsModule, DatePipe, PageHeader, MultiSelect, RowSelect],
+  imports: [Skeleton, ReactiveFormsModule, DatePipe, PageHeader, MultiSelect, RowSelect, RowActions],
   templateUrl: './users-page.html',
   styleUrl: './users-page.css',
 })
@@ -28,6 +30,7 @@ export class UsersPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(UsersApi);
   private readonly roleApi = inject(RoleApi);
+  protected readonly auth = inject(AuthStore);
 
   protected readonly roles = signal<Role[]>([]);
   protected readonly users = signal<User[]>([]);

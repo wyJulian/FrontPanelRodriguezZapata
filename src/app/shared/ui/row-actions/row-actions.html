@@ -1,0 +1,17 @@
+<div class="buttons">
+  <ng-content />
+  @if (excel() !== 'hidden') {
+    <button type="button" [disabled]="excel() === 'disabled'" [attr.aria-label]="subject() ? 'Descargar el Excel de ' + subject() : null" (click)="excelClicked.emit()">Excel</button>
+  }
+  @if (edit() !== 'hidden') {
+    <button type="button" [disabled]="edit() === 'disabled'" [attr.aria-label]="subject() ? 'Editar ' + subject() : null" (click)="editClicked.emit()">Editar</button>
+  }
+  @if (delete() === 'enabled') {
+    <app-confirm-button [label]="deleteLabel()" [message]="deleteMessage()" (confirmed)="deleted.emit()" />
+  } @else if (delete() === 'disabled') {
+    <button type="button" disabled [attr.aria-label]="subject() ? deleteLabel() + ' ' + subject() + ' (bloqueado)' : null">{{ deleteLabel() }}</button>
+  }
+</div>
+@if (note() || (locked() && reason())) {
+  <p class="note">{{ note() || reason() }}</p>
+}

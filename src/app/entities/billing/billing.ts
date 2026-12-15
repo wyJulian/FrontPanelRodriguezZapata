@@ -24,6 +24,7 @@ export interface ComposeTripInput {
   quantity: number;
   km: number | null;
   pricePerM3: number;
+  tripValue: number | null;
 }
 
 export interface ComposeInput {

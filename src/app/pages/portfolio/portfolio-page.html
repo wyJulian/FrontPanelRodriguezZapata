@@ -102,7 +102,7 @@
                 <td class="num">{{ payment.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
                 <td>{{ payment.note ?? '—' }}</td>
                 <td>{{ payment.recordedBy ?? '—' }}</td>
-                <td class="actions"><app-confirm-button label="Quitar" message="Se quitará el abono; si queda saldo, la factura se reabre." (confirmed)="removePayment(payment)" /></td>
+                <td class="actions"><app-row-actions delete="enabled" deleteLabel="Quitar" deleteMessage="Se quitará el abono; si queda saldo, la factura se reabre." (deleted)="removePayment(payment)" /></td>
               </tr>
             }
           </tbody>
@@ -295,14 +295,11 @@
                 />
               </td>
               <td class="actions">
-                @if (invoice.state !== 'paid') {
-                  <button type="button" class="primary" (click)="startPay(invoice)">Abonar</button>
-                  <app-confirm-button label="Marcar pagada" [danger]="false" message="Se registrará el saldo que falta como un abono y la factura quedará pagada." (confirmed)="markPaid(invoice)" />
-                } @else {
-                  <span class="hint">Pagada{{ invoice.paidDate ? ' el ' + (invoice.paidDate | date: 'dd/MM/yyyy') : '' }}</span>
-                }
-                <button type="button" (click)="showPayments(invoice)">Abonos ({{ invoice.paymentCount }})</button>
-                <app-confirm-button label="Eliminar" message="Se eliminará la factura; sus viajes y relaciones quedarán sin facturar." (confirmed)="remove(invoice)" />
+                <app-row-actions delete="enabled" deleteMessage="Se eliminará la factura; sus viajes y relaciones quedarán sin facturar." [note]="invoice.state === 'paid' ? 'Pagada' + (invoice.paidDate ? ' el ' + (invoice.paidDate | date: 'dd/MM/yyyy') : '') + ': ya no se puede abonar.' : ''" (deleted)="remove(invoice)">
+                  <button type="button" class="primary" [disabled]="invoice.state === 'paid'" (click)="startPay(invoice)">Abonar</button>
+                  <app-confirm-button label="Marcar pagada" [danger]="false" [disabled]="invoice.state === 'paid'" message="Se registrará el saldo que falta como un abono y la factura quedará pagada." (confirmed)="markPaid(invoice)" />
+                  <button type="button" (click)="showPayments(invoice)">Abonos ({{ invoice.paymentCount }})</button>
+                </app-row-actions>
               </td>
             </tr>
           }

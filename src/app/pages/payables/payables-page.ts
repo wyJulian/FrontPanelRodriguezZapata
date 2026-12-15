@@ -16,7 +16,7 @@ import { Worksite } from '../../entities/worksite/worksite';
 import { AccountPayableApi } from '../../services/account-payable.api';
 import { TruckApi } from '../../services/truck.api';
 import { WorksiteApi } from '../../services/worksite.api';
-import { ConfirmButton } from '../../shared/ui/confirm-button/confirm-button';
+import { RowActions } from '../../shared/ui/row-actions/row-actions';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { RowSelect } from '../../shared/ui/row-select/row-select';
 import { ToastService } from '../../core/notification/toast.service';
@@ -33,7 +33,7 @@ const ORDER: Record<PayableState, number> = { overdue: 0, dueSoon: 1, pending: 2
 
 @Component({
   selector: 'app-payables-page',
-  imports: [Skeleton, ReactiveFormsModule, CurrencyPipe, DatePipe, PageHeader, ConfirmButton, RowSelect],
+  imports: [Skeleton, ReactiveFormsModule, CurrencyPipe, DatePipe, PageHeader, RowActions, RowSelect],
   templateUrl: './payables-page.html',
   styleUrl: './payables-page.css',
 })
@@ -178,6 +178,7 @@ export class PayablesPage implements OnInit {
   protected startCreate(): void {
     this.payingId.set(null);
     this.editingId.set(0);
+    this.form.controls.amount.enable();
     this.form.reset({ date: todayIso(), category: 'Mantenimiento', termDays: DEFAULT_TERM_DAYS });
   }
 
@@ -195,6 +196,8 @@ export class PayablesPage implements OnInit {
       termDays: payable.termDays ?? 0,
       worksiteId: payable.worksiteId ?? 0,
     });
+    if (payable.paidAmount > 0) this.form.controls.amount.disable();
+    else this.form.controls.amount.enable();
   }
 
   protected startPay(payable: AccountPayable): void {

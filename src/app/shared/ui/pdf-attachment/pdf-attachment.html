@@ -2,7 +2,7 @@
 @if (hasPdf()) {
   <button type="button" (click)="view.emit()" [disabled]="busy()" [attr.title]="name()" [attr.aria-label]="'Ver el PDF de ' + subject()">Ver PDF</button>
   <button type="button" (click)="file.click()" [disabled]="busy()" [attr.aria-label]="'Reemplazar el PDF de ' + subject()">Reemplazar</button>
-  <app-confirm-button label="Quitar PDF" message="Se quitará el PDF adjunto y se borrará el archivo del servidor. No se puede deshacer." (confirmed)="remove.emit()" />
+  <app-confirm-button label="Quitar PDF" message="Se quitará el PDF adjunto y se borrará el archivo. No se puede deshacer." (confirmed)="remove.emit()" />
 } @else {
   <button type="button" (click)="file.click()" [disabled]="busy()" [attr.aria-label]="'Adjuntar un PDF a ' + subject()">Adjuntar PDF</button>
 }
