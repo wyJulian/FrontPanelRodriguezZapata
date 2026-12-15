@@ -295,7 +295,7 @@
                 />
               </td>
               <td class="actions">
-                <app-row-actions delete="enabled" deleteMessage="Se eliminará la factura; sus viajes y relaciones quedarán sin facturar." [note]="invoice.state === 'paid' ? 'Pagada' + (invoice.paidDate ? ' el ' + (invoice.paidDate | date: 'dd/MM/yyyy') : '') + ': ya no se puede abonar.' : ''" (deleted)="remove(invoice)">
+                <app-row-actions delete="enabled" [deleteMessage]="invoice.paymentCount > 0 ? 'Esta factura tiene ' + invoice.paymentCount + (invoice.paymentCount === 1 ? ' abono' : ' abonos') + ' por ' + (invoice.paidAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0') + '. Al eliminarla también se borran sus abonos, y sus viajes y relaciones quedan sin facturar.' : 'Se eliminará la factura; sus viajes y relaciones quedarán sin facturar.'" [note]="invoice.state === 'paid' ? 'Pagada' + (invoice.paidDate ? ' el ' + (invoice.paidDate | date: 'dd/MM/yyyy') : '') + ': ya no se puede abonar.' : ''" (deleted)="remove(invoice)">
                   <button type="button" class="primary" [disabled]="invoice.state === 'paid'" (click)="startPay(invoice)">Abonar</button>
                   <app-confirm-button label="Marcar pagada" [danger]="false" [disabled]="invoice.state === 'paid'" message="Se registrará el saldo que falta como un abono y la factura quedará pagada." (confirmed)="markPaid(invoice)" />
                   <button type="button" (click)="showPayments(invoice)">Abonos ({{ invoice.paymentCount }})</button>
