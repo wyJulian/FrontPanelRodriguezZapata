@@ -1,59 +1,52 @@
-# PanelWeb
+# Panel Rodríguez Zapata — Front
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.6.
+Aplicación web de un sistema de gestión para una empresa de transporte con volquetas: viajes, cobros, cartera, gastos y control de la flota.
 
-## Development server
+La API está en [ApiPanelRodriguezZapata](https://github.com/wyJulian/ApiPanelRodriguezZapata).
 
-To start a local development server, run:
+## Qué incluye
 
-```bash
-ng serve
+- **Operación:** viajes, camiones con su hoja de vida, clientes, obras y materiales.
+- **Cobro:** relaciones por obra, facturas, cartera con abonos y estados de cuenta.
+- **Gastos:** cuentas por pagar, gastos y mantenimientos.
+- **Análisis:** panel de inicio, resultados mensuales, calendario y alertas.
+- **Administración:** usuarios, roles y permisos por página; confirmación de correo y recuperación de clave.
+
+## Tecnologías
+
+Angular 22 · TypeScript · componentes standalone y signals · RxJS · CSS
+
+## Estructura
+
+```
+src/app/
+  core/       Sesión, cliente HTTP, diálogos, notificaciones y cálculo del valor de un viaje
+  entities/   Tipos de cada entidad
+  services/   Servicios que llaman a la API
+  layout/     Estructura general de la aplicación
+  pages/      Una carpeta por pantalla
+  shared/     Componentes reutilizables
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Cómo correrlo
 
-## Code scaffolding
+Requisitos: Node.js y la API corriendo en `http://localhost:5137`.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
+```powershell
+npm install
+npm start
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Abre `http://localhost:4200`. En desarrollo el front llama a la API en el puerto 5137; en producción usa la ruta `/api` del mismo sitio, porque la API sirve el front compilado.
 
-```bash
-ng generate --help
+## Compilar
+
+```powershell
+npm run build
 ```
 
-## Building
+El resultado queda en `dist/`.
 
-To build the project run:
+## Estado
 
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Está en uso en producción para una empresa real. Los datos del cliente no forman parte del repositorio.
