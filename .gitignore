@@ -49,3 +49,13 @@ Thumbs.db
 .swarm/
 graphify-out/
 CLAUDE.md
+tools/
+
+# Salida de publicación y compilación
+publish/
+dist/
+
+# Configuración personal y notas internas (no van al repositorio público)
+.prettierrc
+ARQUITECTURA.md
+.vscode/
